@@ -28,6 +28,7 @@ import formatDate from "~/utilities/fomartDate";
 import { formatCurrency } from "~/utilities/formatCurrency";
 import { toClickableUrl } from "~/utilities/isExternalUrl";
 import { getApiErrorMessage } from "~/utilities/getApiErrorMessage";
+import { launchPaystackCheckout } from "~/utilities/paystackInline";
 
 const DashboardStoreSingleEventPage = () => {
   const { slug } = useParams();
@@ -135,8 +136,25 @@ const DashboardStoreSingleEventPage = () => {
       if (singleEvent?.isPaid) {
         const res = await payForEvent({ slug }).unwrap();
         if (res?.id) return res.id;
-        if (res?.checkout_url) window.open(res.checkout_url, "_self");
-        else throw new Error("The payment provider did not return a checkout session");
+        if (res?.access_code || res?.checkout_url) {
+          setConfirmRegister(false);
+          await launchPaystackCheckout({
+            accessCode: res.access_code,
+            checkoutUrl: res.checkout_url,
+            onSuccess: (transaction) => {
+              const reference = transaction?.reference || res.reference;
+              navigate(`/dashboard/events/${slug}?payment=successful&reference=${reference}&source=PAYSTACK`);
+            },
+            onCancel: () => {
+              toast.info("Payment window closed. You can retry anytime.");
+            },
+            onError: (err) => {
+              toast.error(err?.message || "Payment failed. Please try again.");
+            },
+          });
+          return undefined;
+        }
+        throw new Error("The payment provider did not return a checkout session");
         //
       } else {
         await registerForEvent({ slug }).unwrap();

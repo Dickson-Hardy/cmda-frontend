@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { MdInfoOutline } from "react-icons/md";
 import { useDispatch, useSelector } from "react-redux";
-import { useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { toast } from "react-toastify";
 import icons from "~/assets/js/icons";
 import ConfirmSubscriptionModal from "~/components/DashboardComponents/Payments/ConfirmSubscriptionModal";
 import GlobalSubscriptionModal from "~/components/DashboardComponents/Payments/GlobalSubscriptionModal";
@@ -21,12 +22,11 @@ import {
 import { useGetProfileQuery } from "~/redux/api/profile/profileApi";
 import { selectAuth, setUser } from "~/redux/features/auth/authSlice";
 import { ZelleTransfers } from "~/components/DashboardComponents/Payments/ZellePayment";
+import { launchPaystackCheckout } from "~/utilities/paystackInline";
+import { getApiErrorMessage } from "~/utilities/getApiErrorMessage";
 
 const DashboardPaymentsPage = () => {
-  const PAYMENT_TABS = [
-    { label: "Subscriptions", content: <Subscriptions /> },
-    { label: "Donations", content: <Donations /> },
-  ];
+  const navigate = useNavigate();
   const { user } = useSelector(selectAuth);
   const [searchParams] = useSearchParams();
   const activeTab = searchParams.get("active");
@@ -57,44 +57,84 @@ const DashboardPaymentsPage = () => {
     }
   }, [myProfile, dispatch]);
 
-  const onSubmit = async (payload) => {
-    const res = await initDonation(payload).unwrap();
-    if (user.role === "GlobalNetwork") {
-      return res;
-    } else {
-      setResponse(res);
-      setOpenDonate(false);
-      setRedirectModal(true);
-    }
-  };
-
   const [response, setResponse] = useState(null);
   const [redirectModal, setRedirectModal] = useState(false);
 
-  const handleNextStep = () => {
-    setRedirectModal(false);
-    window.open(response.checkout_url, "_self");
+  const startPaystackFlow = async (res, type) => {
+    if (res?.access_code) {
+      try {
+        await launchPaystackCheckout({
+          accessCode: res.access_code,
+          checkoutUrl: res.checkout_url,
+          onSuccess: (transaction) => {
+            const reference = transaction?.reference || res.reference;
+            navigate(`/dashboard/payments/successful?type=${type}&reference=${reference}&source=PAYSTACK`);
+          },
+          onCancel: () => {
+            toast.info("Payment window closed. You can complete or verify it anytime under All Transactions.");
+          },
+          onError: (err) => {
+            toast.error(err?.message || "Payment failed. Please try again.");
+          },
+        });
+        return;
+      } catch (err) {
+        toast.error(getApiErrorMessage(err, "Unable to open Paystack checkout."));
+      }
+    }
+    // Fallback to redirect modal if backend did not return access_code
+    setResponse(res);
+    setRedirectModal(true);
   };
-  const onSubscribe = async (subscriptionData) => {
-    // Handle different subscription types for Global Network members
-    if (user.role === "GlobalNetwork" && subscriptionData) {
-      const res = await initSubscription(subscriptionData).unwrap();
-      return res;
-    } else {
-      // Pass subscriptionData for Nigerian lifetime membership
-      const res = await initSubscription(subscriptionData || {}).unwrap();
-      setResponse(res);
-      setOpenSubscribe(false);
-      setOpenLifetime(false);
-      setRedirectModal(true);
+
+  const onSubmit = async (payload) => {
+    try {
+      const res = await initDonation(payload).unwrap();
+      if (user.role === "GlobalNetwork") {
+        return res;
+      }
+      setOpenDonate(false);
+      await startPaystackFlow(res, "donation");
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, "Unable to initiate donation. Please try again."));
+      if (user.role === "GlobalNetwork") throw error;
     }
   };
+
+  const handleNextStep = () => {
+    setRedirectModal(false);
+    if (response?.checkout_url) {
+      window.open(response.checkout_url, "_self");
+    }
+  };
+
+  const onSubscribe = async (subscriptionData) => {
+    try {
+      if (user.role === "GlobalNetwork" && subscriptionData) {
+        const res = await initSubscription(subscriptionData).unwrap();
+        return res;
+      }
+      const res = await initSubscription(subscriptionData || {}).unwrap();
+      setOpenSubscribe(false);
+      setOpenLifetime(false);
+      await startPaystackFlow(res, "subscription");
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, "Unable to initiate subscription payment. Please try again."));
+      if (user.role === "GlobalNetwork") throw error;
+    }
+  };
+
+  const PAYMENT_TABS = [
+    { label: "Subscriptions", content: <Subscriptions /> },
+    { label: "Donations", content: <Donations /> },
+    { label: "All Transactions", content: <PaymentIntents showTitle={false} /> },
+  ];
 
   return (
     <div>
       <div className="flex flex-col xl:flex-row justify-center gap-y-3 xl:justify-between xl:items-center">
         <h2 className="text-xl sm:text-2xl font-bold text-primary">Manage Payments</h2>
-        {activeIndex ? (
+        {activeIndex === 1 ? (
           <Button label="Make a Donation" onClick={() => setOpenDonate(true)} />
         ) : (
           <div className="flex flex-wrap gap-3">
@@ -120,7 +160,10 @@ const DashboardPaymentsPage = () => {
           </div>
         )}
       </div>
+
       <div className="my-6">
+        {activeIndex !== 2 && <PaymentIntents compact onOpenTransactions={() => setActiveIndex(2)} />}
+
         {user.role === "GlobalNetwork" && subscriptionStatus?.annualTarget && (
           <div className="bg-white border rounded-lg p-4 mb-4 space-y-2">
             <h3 className="font-semibold">{subscriptionStatus.subscriptionYear} membership giving</h3>
@@ -140,20 +183,18 @@ const DashboardPaymentsPage = () => {
             </p>
           </div>
         )}
+
         <Tabs tabs={PAYMENT_TABS} setActiveIndex={setActiveIndex} activeIndex={activeIndex} />
       </div>
+
       {user.role === "GlobalNetwork" && <ZelleTransfers />}
-      {/* Payment Intents - Show all transactions with requery buttons */}
-      <div className="mb-6">
-        <PaymentIntents />
-      </div>
-      {/*  */}
+
       <MakeDonationModal
         isOpen={openDonate}
         onClose={() => setOpenDonate(false)}
         loading={isLoading}
         onSubmit={onSubmit}
-      />{" "}
+      />
       {user.role === "GlobalNetwork" ? (
         <GlobalSubscriptionModal
           isOpen={openSubscribe}
@@ -177,15 +218,15 @@ const DashboardPaymentsPage = () => {
         onSubmit={onSubscribe}
         isLoading={isSubscribing}
       />
-      <Modal isOpen={redirectModal} onClose={() => {}}>
+      <Modal isOpen={redirectModal} onClose={() => setRedirectModal(false)}>
         <div className="flex flex-col justify-center items-center gap-3">
           <MdInfoOutline className="text-primary h-14 w-14" />
           <h3 className="text-lg font-medium">Redirecting to Payment Channel...</h3>
-          <p className="text-center">
-            After completing your payment, you will be automatically redirected back to the website. Please be patient
-            and wait for the redirection to ensure your payment is logged correctly.
+          <p className="text-center text-sm text-gray-600">
+            After completing your payment, you will be automatically redirected back to the website. Please wait for the
+            redirection to ensure your payment is logged correctly.
           </p>
-          <Button label="I Understand" className="w-full" onClick={handleNextStep} />
+          <Button label="Continue to Payment" className="w-full" onClick={handleNextStep} />
         </div>
       </Modal>
     </div>

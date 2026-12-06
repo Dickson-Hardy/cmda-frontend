@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import icons from "~/assets/js/icons";
 import { getApiErrorMessage } from "~/utilities/getApiErrorMessage";
+import { launchPaystackCheckout } from "~/utilities/paystackInline";
 import PaypalPaymentButton from "~/components/DashboardComponents/Payments/PaypalPaymentButton";
 import Button from "~/components/Global/Button/Button";
 import TextArea from "~/components/Global/FormElements/TextArea/TextArea";
@@ -52,8 +53,21 @@ const DashboardCheckoutPage = () => {
 
       const res = await payOrderSession(payload).unwrap();
       if (user.role === "GlobalNetwork") return res.id;
-      if (res?.checkout_url) {
-        window.open(res.checkout_url, "_self");
+      if (res?.access_code || res?.checkout_url) {
+        await launchPaystackCheckout({
+          accessCode: res.access_code,
+          checkoutUrl: res.checkout_url,
+          onSuccess: (transaction) => {
+            const reference = transaction?.reference || res.reference;
+            navigate(`/dashboard/store/orders/successful?reference=${reference}&source=PAYSTACK`);
+          },
+          onCancel: () => {
+            toast.info("Checkout closed. Your cart items are still saved.");
+          },
+          onError: (err) => {
+            toast.error(err?.message || "Checkout failed. Please try again.");
+          },
+        });
         return undefined;
       }
       throw new Error("The payment provider did not return a checkout session");

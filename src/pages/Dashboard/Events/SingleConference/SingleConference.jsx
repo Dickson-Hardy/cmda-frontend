@@ -29,6 +29,7 @@ import { formatCurrency } from "~/utilities/formatCurrency";
 import { toClickableUrl } from "~/utilities/isExternalUrl";
 import { conferenceTypes, conferenceZones, conferenceRegions } from "~/constants/conferences";
 import { getApiErrorMessage } from "~/utilities/getApiErrorMessage";
+import { launchPaystackCheckout } from "~/utilities/paystackInline";
 
 const SingleConferencePage = () => {
   const { slug } = useParams();
@@ -238,8 +239,24 @@ const SingleConferencePage = () => {
       if (res?.id) {
         return res.id;
       }
-      if (res?.checkout_url) {
-        window.open(res.checkout_url, "_self");
+      if (res?.access_code || res?.checkout_url) {
+        setShowPaymentModal(false);
+        await launchPaystackCheckout({
+          accessCode: res.access_code,
+          checkoutUrl: res.checkout_url,
+          onSuccess: (transaction) => {
+            const reference = transaction?.reference || res.reference;
+            navigate(
+              `/dashboard/conferences/${conference?.slug || slug}?payment=successful&reference=${reference}&source=PAYSTACK`
+            );
+          },
+          onCancel: () => {
+            toast.info("Payment window closed. You can complete payment anytime.");
+          },
+          onError: (err) => {
+            toast.error(err?.message || "Payment failed. Please try again.");
+          },
+        });
         return undefined;
       }
       throw new Error("The payment provider did not return a checkout session");

@@ -3,9 +3,15 @@ import api from "../api";
 const paymentIntentsApi = api.injectEndpoints({
   endpoints: (build) => ({
     getMyPaymentIntents: build.query({
-      query: ({ page, limit, searchBy }) => ({
+      query: ({ page, limit, searchBy, context, status } = {}) => ({
         url: "/payment-intents/me",
-        params: { page, limit, ...(searchBy ? { searchBy } : {}) },
+        params: {
+          page,
+          limit,
+          ...(searchBy ? { searchBy } : {}),
+          ...(context ? { context } : {}),
+          ...(status ? { status } : {}),
+        },
       }),
       transformResponse: (response) => response.data,
       providesTags: ["PAYMENT_INTENTS"],
