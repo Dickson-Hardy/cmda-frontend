@@ -1,18 +1,40 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useSelector } from "react-redux";
 import { useRegisterSW } from "virtual:pwa-register/react";
+import store from "~/redux/store/store";
 import { flushQueuedActions, isInstalledPwa, reportPwaInstall } from "~/utilities/pwa";
 
 /**
  * Install / update / offline UI for the PWA.
  * Updates are opt-in so a form or payment is never interrupted by a reload.
+ * Rendered at root level outside <Provider>, so it subscribes to `store` directly.
  */
 const PwaStatus = () => {
   const [isOnline, setIsOnline] = useState(typeof navigator === "undefined" ? true : navigator.onLine);
   const [installPrompt, setInstallPrompt] = useState(null);
-  const accessToken = useSelector((state) => state.token?.accessToken);
-  const userId = useSelector((state) => state.auth?.user?._id);
+  const [authSnapshot, setAuthSnapshot] = useState(() => {
+    const state = store.getState();
+    return {
+      accessToken: state?.token?.accessToken || null,
+      userId: state?.auth?.user?._id || null,
+    };
+  });
   const lastReportedIdentityRef = useRef(null);
+  const { accessToken, userId } = authSnapshot;
+
+  useEffect(() => {
+    const syncAuth = () => {
+      const state = store.getState();
+      const nextToken = state?.token?.accessToken || null;
+      const nextUserId = state?.auth?.user?._id || null;
+      setAuthSnapshot((prev) =>
+        prev.accessToken === nextToken && prev.userId === nextUserId
+          ? prev
+          : { accessToken: nextToken, userId: nextUserId }
+      );
+    };
+    syncAuth();
+    return store.subscribe(syncAuth);
+  }, []);
 
   // useRegisterSW returns tuple state, not a `registerSW` function. It also
   // registers the worker itself (injectRegister is disabled in vite.config).
