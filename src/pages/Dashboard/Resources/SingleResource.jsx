@@ -4,6 +4,7 @@ import { BiDownload } from "react-icons/bi";
 import DOMPurify from "dompurify";
 import BackButton from "~/components/Global/BackButton/BackButton";
 import Button from "~/components/Global/Button/Button";
+import QueryFeedback from "~/components/Global/QueryFeedback/QueryFeedback";
 import { useGetResourceBySlugQuery } from "~/redux/api/resources/resourcesApi";
 import formatDate from "~/utilities/fomartDate";
 import { API_BASE_URL } from "~/utilities/apiBaseUrl";
@@ -32,7 +33,13 @@ const getFileExtension = (url) => {
 const SingleResource = () => {
   const { slug } = useParams();
   const accessToken = useSelector(selectToken);
-  const { data: singleRes } = useGetResourceBySlugQuery(slug, { skip: !slug });
+  const {
+    data: singleRes,
+    isLoading,
+    isError,
+    error,
+    refetch,
+  } = useGetResourceBySlugQuery(slug, { skip: !slug });
 
   const handleDownload = async () => {
     if (!singleRes?.fileUrl) return;
@@ -66,6 +73,18 @@ const SingleResource = () => {
     <div>
       <BackButton label="Back to Resources" to="/dashboard/resources" />
 
+      {isLoading || isError ? (
+        <div className="mt-8">
+          <QueryFeedback
+            isLoading={isLoading}
+            isError={isError}
+            error={error}
+            onRetry={refetch}
+            loadingMessage="Loading resource..."
+            errorTitle="Could not load resource"
+          />
+        </div>
+      ) : (
       <section className="bg-white rounded-2xl p-6 shadow mt-8">
         <span className="capitalize bg-onTertiary text-tertiary px-4 py-2 rounded-lg text-xs font-semibold mb-4 inline-block">
           {singleRes?.category}
@@ -79,7 +98,7 @@ const SingleResource = () => {
           />
         )}
         <h2 className="font-bold mb-3 text-lg">{singleRes?.title}</h2>
-        <p
+        <div
           id="resource-body"
           className="text-gray-dark mb-6"
           dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(singleRes?.description || "") }}
@@ -140,6 +159,7 @@ const SingleResource = () => {
           <p className="text-base font-semibold">{singleRes?.author?.name}</p>
         </div>
       </section>
+      )}
     </div>
   );
 };

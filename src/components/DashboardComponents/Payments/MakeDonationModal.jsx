@@ -29,7 +29,11 @@ const MakeDonationModal = ({ isOpen, onClose, onSubmit, loading }) => {
     setValue,
   } = useForm({
     mode: "all",
-    defaultValues: { recurring: false, currency: user.role === "GlobalNetwork" ? "USD" : "NGN" },
+    defaultValues: {
+      recurring: false,
+      currency: user?.role === "GlobalNetwork" ? "USD" : "NGN",
+      areasOfNeed: {},
+    },
   });
 
   // Validate form and then trigger PayPal createOrder
@@ -37,8 +41,8 @@ const MakeDonationModal = ({ isOpen, onClose, onSubmit, loading }) => {
     const values = getValues(); // Retrieve form values
     const payload = {
       ...values,
-      areasOfNeed: Object.entries(values.areasOfNeed)
-        .map(([key, val]) => ({ name: key, amount: +val.amount }))
+      areasOfNeed: Object.entries(values.areasOfNeed || {})
+        .map(([key, val]) => ({ name: key, amount: +val?.amount }))
         .filter((x) => x.amount),
     };
 
@@ -59,8 +63,8 @@ const MakeDonationModal = ({ isOpen, onClose, onSubmit, loading }) => {
   const onPreSubmit = (payload) => {
     payload = {
       ...payload,
-      areasOfNeed: Object.entries(payload.areasOfNeed)
-        .map(([key, val]) => ({ name: key, amount: +val.amount }))
+      areasOfNeed: Object.entries(payload.areasOfNeed || {})
+        .map(([key, val]) => ({ name: key, amount: +val?.amount }))
         .filter((x) => x.amount),
     };
     onSubmit(payload);
@@ -68,12 +72,13 @@ const MakeDonationModal = ({ isOpen, onClose, onSubmit, loading }) => {
 
   useEffect(() => {
     const { unsubscribe } = watch((value) => {
-      const totalAmount = Object.values(value.areasOfNeed).reduce(
+      const areas = value.areasOfNeed || {};
+      const totalAmount = Object.values(areas).reduce(
         (acc, item) => acc + (item?.value ? Number(item.amount) || 0 : 0),
         0
       );
-      Object.entries(value.areasOfNeed).forEach(([key, val]) => {
-        if (!val.value && val.amount) {
+      Object.entries(areas).forEach(([key, val]) => {
+        if (!val?.value && val?.amount) {
           setValue(`areasOfNeed[${key}].amount`, null);
         }
       });

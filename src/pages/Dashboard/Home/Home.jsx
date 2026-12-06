@@ -90,7 +90,12 @@ const DashboardHomePage = () => {
                 <span className="text-sm">- {devotional?.keyVerse}</span>
               </div>
 
-              <button type="button" onClick={() => setPrayerModal(true)} className="text-4xl animate-bounce">
+              <button
+                type="button"
+                aria-label="Read today's devotional and prayer point"
+                onClick={() => setPrayerModal(true)}
+                className="text-4xl animate-bounce"
+              >
                 {icons.pray}
               </button>
             </div>
@@ -249,12 +254,15 @@ const DashboardHomePage = () => {
               showTitleLabel={false}
               options={["Testimony", "Prayer Request", "Comment"]}
               control={control}
+              required="Please select a category"
+              errors={errors}
             />
             <TextArea
               register={register}
               label="content"
               showTitleLabel={false}
               placeholder={"Enter your testimonies, prayer requests or comments"}
+              required="Please enter a message"
               errors={errors}
               rows={6}
             />

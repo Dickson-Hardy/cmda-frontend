@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { useSelector } from "react-redux";
 import { useParams } from "react-router-dom";
 import BackButton from "~/components/Global/BackButton/BackButton";
+import QueryFeedback from "~/components/Global/QueryFeedback/QueryFeedback";
 import StatusChip from "~/components/Global/StatusChip/StatusChip";
 import { useGetSingleOrderQuery } from "~/redux/api/products/productsApi";
 import { selectAuth } from "~/redux/features/auth/authSlice";
@@ -12,7 +13,13 @@ import { formatCurrency, formatProductPrice } from "~/utilities/formatCurrency";
 const SingleOrder = () => {
   const { id } = useParams();
   const { user } = useSelector(selectAuth);
-  const { data: order = {} } = useGetSingleOrderQuery(id, { skip: !id, refetchOnMountOrArgChange: true });
+  const {
+    data: order = {},
+    isLoading,
+    isError,
+    error,
+    refetch,
+  } = useGetSingleOrderQuery(id, { skip: !id, refetchOnMountOrArgChange: true });
 
   const DETAILS = useMemo(
     () => ({
@@ -32,21 +39,33 @@ const SingleOrder = () => {
     <div>
       <BackButton label="Back to Orders History" to="/dashboard/store/orders" />
 
+      {isLoading || isError ? (
+        <div className="mt-6">
+          <QueryFeedback
+            isLoading={isLoading}
+            isError={isError}
+            error={error}
+            onRetry={refetch}
+            loadingMessage="Loading order details..."
+            errorTitle="Could not load order details"
+          />
+        </div>
+      ) : (
       <div className="flex flex-col md:flex-row gap-8 mt-6">
-        <section className="bg-white shadow-sm rounded-xl w-full lg:w-1/2">
+        <section className="bg-white shadow-sm rounded-xl p-6 w-full lg:w-1/2">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {Object.entries(DETAILS).map(([key, value]) => (
               <div
                 key={key}
-                className={["shippingContactEmail", "shippingAddress"].includes(key) ? "col-span-2" : "col-span-1"}
+                className={["shippingContactEmail", "shippingAddress"].includes(key) ? "md:col-span-2" : "col-span-1"}
               >
                 <h5 className="text-gray-600 uppercase text-xs font-semibold mb-1">{convertToCapitalizedWords(key)}</h5>
                 <p className="text-sm font-medium">{value || "N/A"}</p>
               </div>
             ))}
-            <div className={"col-span-2"}>
+            <div className="md:col-span-2">
               <h4 className="text-xs font-semibold text-gray-600 uppercase mb-1">Products</h4>
-              <div className="py-1 px-1">
+              <div className="py-1 px-1 overflow-x-auto">
                 <table className="table-auto text-sm w-full font-medium">
                   <tbody>
                     {order.products?.map((item, v) => (
@@ -54,13 +73,20 @@ const SingleOrder = () => {
                         <td className="px-2 py-1">{item?.quantity}</td>
                         <td className="px-2 py-1">X</td>
                         <td className="px-1 py-1 font-medium flex items-center gap-1.5">
-                          <img
-                            src={item.product.featuredImageUrl}
-                            className="size-8 rounded-lg bg-onPrimaryContainer"
-                          />
+                          {item?.product?.featuredImageUrl ? (
+                            <img
+                              src={item.product.featuredImageUrl}
+                              alt={item?.product?.name || "Ordered product"}
+                              className="size-8 rounded-lg object-cover bg-onPrimaryContainer shrink-0"
+                            />
+                          ) : (
+                            <div className="size-8 rounded-lg bg-onPrimaryContainer shrink-0" />
+                          )}
                           <div>
-                            <h5 className="truncate text-sm font-medium">{item?.product.name}</h5>
-                            {item.size || item.color ? (
+                            <h5 className="truncate text-sm font-medium">
+                              {item?.product?.name || "Unavailable Product"}
+                            </h5>
+                            {item?.size || item?.color ? (
                               <p className="text-xs">
                                 {item?.size ? "Size: " + item.size : ""}{" "}
                                 {item?.color ? "Color: " + item.color : ""}{" "}
@@ -68,7 +94,9 @@ const SingleOrder = () => {
                             ) : null}
                           </div>
                         </td>
-                        <td className="px-2 py-1 font-medium">{formatProductPrice(item.product, user.role)}</td>
+                        <td className="px-2 py-1 font-medium">
+                          {item?.product ? formatProductPrice(item.product, user?.role) : "N/A"}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -110,6 +138,7 @@ const SingleOrder = () => {
           </div>
         </section>
       </div>
+      )}
     </div>
   );
 };

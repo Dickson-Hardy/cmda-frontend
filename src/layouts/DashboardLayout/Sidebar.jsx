@@ -30,7 +30,7 @@ const getTutorialAttribute = (title) => {
   return titleMap[title] || null;
 };
 
-const Sidebar = ({ isOpen, onToggleSidebar, navLinks = [], unreadMessagesCount }) => {
+const Sidebar = ({ isOpen, onToggleSidebar, onNavigate, navLinks = [], unreadMessagesCount }) => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const user = useSelector((state) => state.auth.user);
@@ -95,7 +95,7 @@ const Sidebar = ({ isOpen, onToggleSidebar, navLinks = [], unreadMessagesCount }
             <Link
               to="/dashboard/profile"
               className="text-white text-sm hover:underline focus-visible:underline"
-              onClick={onToggleSidebar}
+              onClick={onNavigate || onToggleSidebar}
               data-tutorial="nav-profile"
             >
               View Profile
@@ -118,7 +118,7 @@ const Sidebar = ({ isOpen, onToggleSidebar, navLinks = [], unreadMessagesCount }
                       )
                     }
                     end={navItem.link === "/dashboard"}
-                    onClick={onToggleSidebar}
+                    onClick={onNavigate || onToggleSidebar}
                     {...(tutorialAttr && { "data-tutorial": tutorialAttr })}
                   >
                     <span className="text-lg">{navItem.icon}</span> {navItem.title}

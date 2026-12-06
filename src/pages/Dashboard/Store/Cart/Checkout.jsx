@@ -1,7 +1,9 @@
 import { useForm } from "react-hook-form";
 import { useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
+import { toast } from "react-toastify";
 import icons from "~/assets/js/icons";
+import { getApiErrorMessage } from "~/utilities/getApiErrorMessage";
 import PaypalPaymentButton from "~/components/DashboardComponents/Payments/PaypalPaymentButton";
 import Button from "~/components/Global/Button/Button";
 import TextArea from "~/components/Global/FormElements/TextArea/TextArea";
@@ -33,21 +35,34 @@ const DashboardCheckoutPage = () => {
   const [payOrderSession, { isLoading }] = usePayOrderSessionMutation();
 
   const onSubmit = async (payload) => {
-    payload = {
-      ...payload,
-      totalAmount: user.role === "GlobalNetwork" ? +totalPriceUSD : +totalPrice,
-      source: user.role === "GlobalNetwork" ? "PAYPAL" : "PAYSTACK",
-      products: cartItems.map((item) => ({
-        product: item._id,
-        quantity: item.quantity,
-        size: item.selected?.size || null,
-        color: item.selected?.color ? item.additionalImages?.find((x) => x.color == item.selected?.color)?.name : null,
-      })),
-    };
+    try {
+      payload = {
+        ...payload,
+        totalAmount: user.role === "GlobalNetwork" ? +totalPriceUSD : +totalPrice,
+        source: user.role === "GlobalNetwork" ? "PAYPAL" : "PAYSTACK",
+        products: cartItems.map((item) => ({
+          product: item._id,
+          quantity: item.quantity,
+          size: item.selected?.size || null,
+          color: item.selected?.color
+            ? item.additionalImages?.find((x) => x.color == item.selected?.color)?.name
+            : null,
+        })),
+      };
 
-    const res = await payOrderSession(payload).unwrap();
-    if (user.role === "GlobalNetwork") return res.id;
-    else window.open(res.checkout_url, "_self");
+      const res = await payOrderSession(payload).unwrap();
+      if (user.role === "GlobalNetwork") return res.id;
+      if (res?.checkout_url) {
+        window.open(res.checkout_url, "_self");
+        return undefined;
+      }
+      throw new Error("The payment provider did not return a checkout session");
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, "Unable to initiate checkout. Please try again."));
+      if (user.role === "GlobalNetwork") {
+        throw error;
+      }
+    }
   };
 
   const handlePayPalOrder = async () => {

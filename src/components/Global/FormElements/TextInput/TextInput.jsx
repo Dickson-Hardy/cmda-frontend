@@ -57,7 +57,7 @@ const TextInput = forwardRef(
             id={fieldName}
             name={fieldName}
             className={classNames(
-              "bg-white border border-gray placeholder:text-gray placeholder:text-xs rounded-md block w-full text-sm p-3 h-12",
+              "bg-white border border-gray placeholder:text-gray placeholder:text-xs rounded-lg block w-full text-sm p-3 h-12",
               "focus:ring focus:ring-primary/20 focus:outline-none focus:bg-white focus:border-transparent transition-all",
               "disabled:bg-gray-200 disabled:opacity-80",
               shouldShowError && errors?.[fieldName]?.message && "border-error",

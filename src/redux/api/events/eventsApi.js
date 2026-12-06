@@ -1,4 +1,5 @@
 import api from "../api";
+import { useCreateEventReminderMutation, useDeleteEventReminderMutation } from "../personalEventsApi";
 
 const eventsApi = api.injectEndpoints({
   endpoints: (build) => ({
@@ -92,9 +93,7 @@ const eventsApi = api.injectEndpoints({
         params: { limit, page, ...(searchBy ? { searchBy } : {}) },
       }),
       transformResponse: (response) => {
-        // Transform the response to match the expected format
         if (response && response.data) {
-          // Make sure events is treated as an array even if it's undefined or null
           const events = Array.isArray(response.data.events) ? response.data.events : [];
           return {
             items: events,
@@ -117,13 +116,10 @@ const eventsApi = api.injectEndpoints({
       invalidatesTags: ["USER_EVENTS", "SINGLE_EVT"],
     }),
     payForEvent: build.mutation({
-      query: ({ slug, paymentMethod, amount, period, accommodationOptionId, customResponses }) => ({
+      query: ({ slug, accommodationOptionId, customResponses }) => ({
         url: `/events/pay/${slug}`,
         method: "POST",
         body: {
-          paymentMethod,
-          amount,
-          period,
           ...(accommodationOptionId ? { accommodationOptionId } : {}),
           ...(customResponses ? { customResponses } : {}),
         },
@@ -144,7 +140,7 @@ const eventsApi = api.injectEndpoints({
     // Public endpoints (no authentication required)
     getPublicConferences: build.query({
       query: ({ limit, page, searchBy, eventType, membersGroup, conferenceType, zone, region } = {}) => ({
-        url: "/events/public/conferences", // Fixed: using the correct public endpoint
+        url: "/events/public/conferences",
         params: {
           limit: limit || 10,
           page: page || 1,
@@ -160,54 +156,47 @@ const eventsApi = api.injectEndpoints({
       providesTags: ["PUBLIC_CONFERENCES"],
     }),
     checkUserExists: build.mutation({
-      query: (email) => {
+      async queryFn(email, _api, _extraOptions, baseQuery) {
         let emailValue = email;
         if (typeof email === "object" && email !== null) {
           emailValue = email.email;
         }
 
         if (!emailValue || typeof emailValue !== "string") {
-          return Promise.reject({
-            status: "VALIDATION_ERROR",
-            message: "Email is required and must be a string",
-          });
+          return {
+            error: {
+              status: "CUSTOM_ERROR",
+              error: "Email is required and must be a string",
+              data: { message: "Email is required and must be a string" },
+            },
+          };
         }
 
         emailValue = emailValue.trim();
         if (emailValue === "") {
-          return Promise.reject({
-            status: "VALIDATION_ERROR",
-            message: "Email cannot be empty",
-          });
+          return {
+            error: {
+              status: "CUSTOM_ERROR",
+              error: "Email cannot be empty",
+              data: { message: "Email cannot be empty" },
+            },
+          };
         }
 
-        return {
+        const result = await baseQuery({
           url: "/events/public/check-user",
           method: "POST",
           body: { email: emailValue },
           headers: {
             "Content-Type": "application/json",
           },
-        };
-      },
-      transformResponse: (response) => response.data || response,
-      transformErrorResponse: (response) => response,
-    }),
+        });
 
-    createEventReminder: build.mutation({
-      query: ({ eventId, ...body }) => ({
-        url: `/events/${eventId}/reminders`,
-        method: "POST",
-        body,
-      }),
-      invalidatesTags: ["EVENT_REMINDERS"],
-    }),
-    deleteEventReminder: build.mutation({
-      query: (id) => ({
-        url: `/events/reminders/${id}`,
-        method: "DELETE",
-      }),
-      invalidatesTags: ["EVENT_REMINDERS"],
+        if (result.error) {
+          return { error: result.error };
+        }
+        return { data: result.data?.data || result.data };
+      },
     }),
   }),
 });
@@ -226,11 +215,8 @@ export const {
   useGetPublicConferencesQuery,
   useCheckUserExistsMutation,
   useGetUserPaymentPlansQuery,
-  useGetEventFeedbackQuery,
-  useSubmitEventFeedbackMutation,
-  useGetEventAttendeesQuery,
-  useCreateEventReminderMutation,
-  useDeleteEventReminderMutation,
 } = eventsApi;
+
+export { useCreateEventReminderMutation, useDeleteEventReminderMutation };
 
 export default eventsApi;

@@ -231,9 +231,6 @@ const SingleConferencePage = () => {
     try {
       const res = await payForEvent({
         slug,
-        paymentMethod,
-        amount: getCurrentPrice(),
-        period: getCurrentRegistrationPeriod(),
         accommodationOptionId: selectedAccommodationOptionId || undefined,
         customResponses,
       }).unwrap();
@@ -253,6 +250,9 @@ const SingleConferencePage = () => {
         setShowPaymentModal(false);
       } else {
         toast.error(getApiErrorMessage(error, "Payment failed. Please try again."));
+      }
+      if (paymentMethod === "paypal") {
+        throw error;
       }
     }
   };
@@ -788,7 +788,7 @@ const SingleConferencePage = () => {
                   createOrder={() => handlePayment("paypal")}
                   onApprove={(data) => {
                     navigate(
-                      `/dashboard/events/conference/${conference.slug}?payment=successful&reference=${data.orderID}&source=PAYPAL`
+                      `/dashboard/conferences/${conference.slug}?payment=successful&reference=${data.orderID}&source=PAYPAL`
                     );
                   }}
                   className="w-full"

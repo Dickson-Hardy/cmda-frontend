@@ -17,7 +17,7 @@ const paymentIntentsApi = api.injectEndpoints({
     requeryPaymentIntents: build.mutation({
       query: (body) => ({ url: "/payment-intents/requery", body, method: "POST" }),
       transformResponse: (response) => response.data,
-      invalidatesTags: ["PAYMENT_INTENTS", "DONATIONS", "SUBSCRIPTIONS", "ORDERS", "EVENTS"],
+      invalidatesTags: ["PAYMENT_INTENTS", "DONATIONS", "SUBSCRIPTION", "ORDERS", "EVENTS"],
     }),
   }),
 });

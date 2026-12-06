@@ -184,7 +184,7 @@ const ProfileCompletionPrompt = () => {
 const DashboardLayout = ({ withOutlet = true, children }) => {
   const dispatch = useDispatch();
   const { socket } = useSocket();
-  const isSmallScreen = useIsSmallScreen("750px");
+  const isSmallScreen = useIsSmallScreen("767px");
   const [isSidebarOpen, setSidebarOpen] = useState(!isSmallScreen);
 
   const toggleSidebar = useCallback(() => {
@@ -249,6 +249,7 @@ const DashboardLayout = ({ withOutlet = true, children }) => {
           <Sidebar
             isOpen={isSidebarOpen}
             onToggleSidebar={toggleSidebar}
+            onNavigate={closeSidebar}
             navLinks={NAV_LINKS}
             unreadMessagesCount={unreadMessagesCount}
           />

@@ -17,9 +17,11 @@ const ReactionBar = ({ parentType, parentId }) => {
   const [toggleReaction] = useToggleReactionMutation();
 
   const reactions = reactionsData?.reactions || [];
+  const counts = reactionsData?.counts || {};
   const userReactions = reactionsData?.userReactions || [];
 
   const getReactionCount = (type) => {
+    if (typeof counts[type] === "number") return counts[type];
     const found = reactions.find((r) => r.type === type);
     return found?.count || 0;
   };
@@ -40,6 +42,8 @@ const ReactionBar = ({ parentType, parentId }) => {
             key={type}
             type="button"
             onClick={() => handleToggle(type)}
+            aria-pressed={active}
+            aria-label={`${label}${count > 0 ? ` (${count})` : ""}`}
             className={classNames(
               "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition-all duration-150",
               active

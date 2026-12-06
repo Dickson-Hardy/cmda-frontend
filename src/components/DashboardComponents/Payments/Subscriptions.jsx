@@ -1,7 +1,7 @@
 import { toast } from "react-toastify";
 import { getApiErrorMessage } from "~/utilities/getApiErrorMessage";
 import { useState } from "react";
-import { useSelector } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import Button from "~/components/Global/Button/Button";
 import StatusChip from "~/components/Global/StatusChip/StatusChip";
 import LifetimeMemberStatus from "~/components/Global/LifetimeMemberStatus/LifetimeMemberStatus";
@@ -22,12 +22,13 @@ import { selectAuth } from "~/redux/features/auth/authSlice";
 import { downloadFile } from "~/utilities/fileDownloader";
 import formatDate from "~/utilities/fomartDate";
 import { formatCurrency } from "~/utilities/formatCurrency";
-import { API_BASE_URL } from "~/utilities/apiBaseUrl";
+import { downloadAuthenticatedFile } from "~/utilities/downloadAuthenticatedFile";
 
 // Selector for token from Redux store
 const selectToken = (state) => state.token?.accessToken;
 
 const Subscriptions = () => {
+  const dispatch = useDispatch();
   const { user } = useSelector(selectAuth);
   const isUkEuropeMember = isUkEuropeGlobalMember(user);
   const accessToken = useSelector(selectToken);
@@ -55,44 +56,19 @@ const Subscriptions = () => {
 
   const daysUntilExpiry = getDaysUntilExpiry();
 
-  const handleDownloadReceipt = async (subscriptionId, downloadOnly = false) => {
+  const handleDownloadReceipt = async (subscriptionId, downloadOnly = true) => {
     try {
       setLoadingReceipt(subscriptionId);
-      const response = await fetch(`${API_BASE_URL}/subscriptions/${subscriptionId}/receipt`, {
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-        },
+      await downloadAuthenticatedFile({
+        path: `/subscriptions/${subscriptionId}/receipt`,
+        filename: `CMDA-Receipt-${subscriptionId}.pdf`,
+        accessToken,
+        dispatch,
+        openInNewTab: !downloadOnly,
       });
-
-      if (!response.ok) {
-        const errorText = await response.text();
-        console.error("Receipt error:", response.status, errorText);
-        throw new Error(`Failed to download receipt: ${response.status}`);
-      }
-
-      const blob = await response.blob();
-      if (blob.size === 0) throw new Error("Empty PDF received");
-
-      // Create a PDF blob
-      const pdfBlob = new Blob([blob], { type: "application/pdf" });
-      const url = window.URL.createObjectURL(pdfBlob);
-
       if (downloadOnly) {
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = `CMDA-Receipt-${subscriptionId}.pdf`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-      } else {
-        const newWindow = window.open(url, "_blank");
-        if (newWindow) newWindow.opener = null;
-        if (!newWindow) {
-          throw new Error("Pop-up blocked. Please allow pop-ups for this site.");
-        }
+        toast.success("Receipt downloaded successfully");
       }
-
-      setTimeout(() => window.URL.revokeObjectURL(url), 10000);
     } catch (error) {
       console.error("Error downloading receipt:", error);
       toast.error(getApiErrorMessage(error, "The receipt could not be downloaded. Please try again."));

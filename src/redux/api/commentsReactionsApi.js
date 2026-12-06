@@ -30,7 +30,18 @@ export const commentsReactionsApi = api.injectEndpoints({
       query: ({ parentType, parentId }) => `/reactions/${parentType}/${parentId}`,
       transformResponse: (response) => {
         const data = unwrapData(response);
-        return Array.isArray(data) ? data : [];
+        if (!data || typeof data !== "object") {
+          return { counts: {}, reactions: [], userReactions: [] };
+        }
+        if (Array.isArray(data)) {
+          return { counts: {}, reactions: data, userReactions: [] };
+        }
+        const counts = data.counts && typeof data.counts === "object" ? data.counts : {};
+        const reactions = Array.isArray(data.reactions)
+          ? data.reactions
+          : Object.entries(counts).map(([type, count]) => ({ type, count }));
+        const userReactions = Array.isArray(data.userReactions) ? data.userReactions : [];
+        return { ...data, counts, reactions, userReactions };
       },
       providesTags: (_result, _err, { parentType, parentId }) => [
         { type: "REACTIONS", id: `${parentType}-${parentId}` },

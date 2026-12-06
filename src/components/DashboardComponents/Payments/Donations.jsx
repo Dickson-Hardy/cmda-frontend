@@ -1,8 +1,8 @@
 import { toast } from "react-toastify";
 import { getApiErrorMessage } from "~/utilities/getApiErrorMessage";
 import { useState } from "react";
-import { useSelector } from "react-redux";
-import { API_BASE_URL } from "~/utilities/apiBaseUrl";
+import { useDispatch, useSelector } from "react-redux";
+import { downloadAuthenticatedFile } from "~/utilities/downloadAuthenticatedFile";
 import Button from "~/components/Global/Button/Button";
 import SearchBar from "~/components/Global/SearchBar/SearchBar";
 import Table from "~/components/Global/Table/Table";
@@ -27,48 +27,24 @@ const Donations = () => {
     error,
     refetch,
   } = useGetAllDonationsQuery({ page, limit, searchBy, feedbackHandled: true });
+  const dispatch = useDispatch();
   const accessToken = useSelector(selectToken);
 
   const [loadingReceipt, setLoadingReceipt] = useState(null);
 
-  const handleDownloadReceipt = async (donationId, downloadOnly = false) => {
+  const handleDownloadReceipt = async (donationId, downloadOnly = true) => {
     try {
       setLoadingReceipt(donationId);
-      const response = await fetch(`${API_BASE_URL}/donations/${donationId}/receipt`, {
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-        },
+      await downloadAuthenticatedFile({
+        path: `/donations/${donationId}/receipt`,
+        filename: `CMDA-Donation-Receipt-${donationId}.pdf`,
+        accessToken,
+        dispatch,
+        openInNewTab: !downloadOnly,
       });
-
-      if (!response.ok) {
-        const errorText = await response.text();
-        console.error("Receipt error:", response.status, errorText);
-        throw new Error(`Failed to download receipt: ${response.status}`);
-      }
-
-      const blob = await response.blob();
-      if (blob.size === 0) throw new Error("Empty PDF received");
-
-      // Create a PDF blob
-      const pdfBlob = new Blob([blob], { type: "application/pdf" });
-      const url = window.URL.createObjectURL(pdfBlob);
-
       if (downloadOnly) {
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = `CMDA-Donation-Receipt-${donationId}.pdf`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-      } else {
-        const newWindow = window.open(url, "_blank");
-        if (newWindow) newWindow.opener = null;
-        if (!newWindow) {
-          throw new Error("Pop-up blocked. Please allow pop-ups for this site.");
-        }
+        toast.success("Receipt downloaded successfully");
       }
-
-      setTimeout(() => window.URL.revokeObjectURL(url), 10000);
     } catch (error) {
       console.error("Error downloading receipt:", error);
       toast.error(getApiErrorMessage(error, "The receipt could not be downloaded. Please try again."));

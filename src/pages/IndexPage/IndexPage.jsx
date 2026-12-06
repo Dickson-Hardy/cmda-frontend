@@ -67,7 +67,6 @@ const IndexPage = () => {
             <div className="flex flex-col sm:flex-row gap-3">
               <Button onClick={() => navigate("/signup")} large label="Join us Now" />
               <Button onClick={() => navigate("/login")} large variant="outlined" label="Login Now" />
-              <Button onClick={() => navigate("/conferences")} large variant="text" label="View Conferences" />
               <Button onClick={handleShare} large variant="text" label="Share CMDA" aria-label="Share CMDA Nigeria" />
             </div>
             <div className="mt-4">
@@ -100,7 +99,7 @@ const IndexPage = () => {
               tabIndex={0}
               className={classNames(
                 "group rounded-3xl relative bg-cover transition-all cursor-pointer text-onPrimary",
-                x > 1 ? "lg:col-span-2 h-[300px] bg-contain" : "h-96 bg-top"
+                x > 1 ? "lg:col-span-2 h-[300px] bg-contain bg-no-repeat bg-center" : "h-96 bg-top"
               )}
               style={{ backgroundImage: `url(${item.image})` }}
             >
@@ -151,7 +150,7 @@ const IndexPage = () => {
           <section className="flex flex-col lg:flex-row gap-16">
             <div className="w-full lg:w-1/4">
               <div className="inline-flex items-center">
-                <img src="/CMDALOGO_white.png" className="w-20 md:w-16 object-contain -ml-6 md:-ml-3" />
+                <img src="/CMDALOGO_white.png" alt="CMDA Nigeria" className="w-20 md:w-16 object-contain -ml-6 md:-ml-3" />
                 <h3 className="text-white font-bold text-sm md:text-xs -ml-3">
                   CHRISTIAN MEDICAL AND DENTAL ASSOCIATION OF NIGERIA <br />
                   <span className="font-light">(CMDA NIGERIA)</span>

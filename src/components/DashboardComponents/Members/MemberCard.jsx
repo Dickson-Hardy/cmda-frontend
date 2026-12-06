@@ -18,7 +18,7 @@ const MemberCard = ({ width = 240, fullName, id, memId, avatar, role, region, cl
           alt={fullName || "CMDA member"}
         />
       ) : (
-        <div className="text-center -omt-12">
+        <div className="text-center">
           <span
             className={classNames(
               "inline-flex justify-center items-center text-4xl size-20 p-1 rounded-full",
@@ -51,7 +51,7 @@ const MemberCard = ({ width = 240, fullName, id, memId, avatar, role, region, cl
         <p className="text-gray-dark text-xs mt-2 capitalize truncate">{region}</p>
       </div>
       <hr className="mt-3" />
-      <div className="flex  bg-gray- rounded-b-xl">
+      <div className="flex bg-gray-light/40 rounded-b-xl">
         <Link
           to={`/dashboard/members/${memId}`}
           className="text-center w-1/2 py-2 px-2 text-xs text-primary hover:bg-onPrimary hover:underline font-semibold"

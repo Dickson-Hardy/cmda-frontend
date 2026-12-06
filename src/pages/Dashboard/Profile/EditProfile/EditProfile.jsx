@@ -220,7 +220,7 @@ const DashboardEditProfile = () => {
                   label="dateOfBirth"
                   register={register}
                   errors={errors}
-                  placeholder="Enter email address"
+                  placeholder="Select date of birth"
                   type="date"
                   max={fourteenYrsAgo}
                   required
