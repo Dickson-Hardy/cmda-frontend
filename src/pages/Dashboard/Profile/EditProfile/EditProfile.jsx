@@ -216,14 +216,13 @@ const DashboardEditProfile = () => {
 
               <div>
                 <TextInput
-                  title="Date of Birth"
+                  title="Date of Birth (optional)"
                   label="dateOfBirth"
                   register={register}
                   errors={errors}
                   placeholder="Select date of birth"
                   type="date"
                   max={fourteenYrsAgo}
-                  required
                 />
               </div>
 

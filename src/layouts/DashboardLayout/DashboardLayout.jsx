@@ -3,7 +3,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { classNames } from "~/utilities/classNames";
 import Sidebar from "./Sidebar";
 import Header from "./Header";
-import { Outlet, useNavigate } from "react-router-dom";
+import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { NAV_LINKS } from "../../constants/navigation";
 import { useIsSmallScreen } from "~/hooks/useIsSmallScreen";
 import BottomNav from "./BottomNav";
@@ -14,7 +14,7 @@ import TutorialModal from "~/components/Tutorial/TutorialModal";
 import SkipConfirmationDialog from "~/components/Tutorial/SkipConfirmationDialog";
 import { useSocket } from "~/utilities/socket";
 import api from "~/redux/api/api";
-import { missingProfileFields } from "~/utilities/profileCompletion";
+import { getProfilePromptState, snoozeProfilePrompt } from "~/utilities/profileCompletion";
 
 /**
  * Tutorial Integration Component
@@ -108,23 +108,41 @@ const TutorialIntegration = () => {
   );
 };
 
+const SUPPRESSED_PROMPT_PATHS = [
+  "/dashboard/edit-profile",
+  "/dashboard/profile",
+  "/dashboard/payments",
+  "/dashboard/store/checkout",
+];
+
 const ProfileCompletionPrompt = () => {
   const user = useSelector((state) => state.auth.user);
   const { isActive: tutorialIsActive } = useTutorial();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const promptedUserId = useRef(null);
   const dialogRef = useRef(null);
   const [missing, setMissing] = useState([]);
 
+  const handleDismiss = useCallback(
+    (forever = false) => {
+      if (user?._id) {
+        snoozeProfilePrompt(user._id, missing, { forever });
+      }
+      setMissing([]);
+    },
+    [missing, user?._id]
+  );
+
   useEffect(() => {
     if (!missing.length) return undefined;
     const handleKeyDown = (event) => {
-      if (event.key === "Escape") setMissing([]);
+      if (event.key === "Escape") handleDismiss(false);
     };
     document.addEventListener("keydown", handleKeyDown);
     dialogRef.current?.focus();
     return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [missing.length]);
+  }, [handleDismiss, missing.length]);
 
   useEffect(() => {
     if (!user?._id) {
@@ -132,15 +150,24 @@ const ProfileCompletionPrompt = () => {
       setMissing([]);
       return;
     }
-    const fields = missingProfileFields(user);
-    if (!fields.length || tutorialIsActive || promptedUserId.current === user._id) return;
+
+    const isSuppressedRoute = SUPPRESSED_PROMPT_PATHS.some((route) => pathname.startsWith(route));
+    if (isSuppressedRoute || tutorialIsActive) {
+      setMissing([]);
+      return;
+    }
+
+    const { shouldPrompt, missing: fields } = getProfilePromptState(user);
+    if (!shouldPrompt || promptedUserId.current === user._id) return;
 
     const timer = setTimeout(() => {
+      // Never stack on top of another active dialog (e.g. install guide or payment modal)
+      if (document.querySelector('[role="dialog"]')) return;
       promptedUserId.current = user._id;
       setMissing(fields);
     }, 15_000);
     return () => clearTimeout(timer);
-  }, [tutorialIsActive, user]);
+  }, [pathname, tutorialIsActive, user]);
 
   if (!missing.length) return null;
 
@@ -154,27 +181,42 @@ const ProfileCompletionPrompt = () => {
       aria-labelledby="profile-prompt-title"
     >
       <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
-        <h2 id="profile-prompt-title" className="text-xl font-bold text-ink">Complete your member profile</h2>
+        <h2 id="profile-prompt-title" className="text-xl font-bold text-ink">Complete your required profile details</h2>
         <p className="mt-2 text-sm text-gray-600">
-          Add your {missing.slice(0, 3).join(", ")}
-          {missing.length > 3 ? ` and ${missing.length - 3} more` : ""} so members can identify and connect with you.
+          Your profile is missing{" "}
+          <span className="font-medium text-ink">
+            {missing.slice(0, 3).join(", ")}
+            {missing.length > 3 ? ` and ${missing.length - 3} more` : ""}
+          </span>
+          . Adding these keeps your membership record accurate.
         </p>
-        <div className="mt-6 flex justify-end gap-3">
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
           <button
-            className="rounded-lg border border-primary px-4 py-2 text-sm font-semibold text-primary"
-            onClick={() => setMissing([])}
+            type="button"
+            className="text-xs font-medium text-gray-500 hover:text-gray-700"
+            onClick={() => handleDismiss(true)}
           >
-            Later
+            Don&apos;t remind me
           </button>
-          <button
-            className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white"
-            onClick={() => {
-              setMissing([]);
-              navigate("/dashboard/edit-profile");
-            }}
-          >
-            Update Profile
-          </button>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              className="rounded-lg border border-primary px-4 py-2 text-sm font-semibold text-primary"
+              onClick={() => handleDismiss(false)}
+            >
+              Later
+            </button>
+            <button
+              type="button"
+              className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white"
+              onClick={() => {
+                handleDismiss(false);
+                navigate("/dashboard/edit-profile");
+              }}
+            >
+              Update Profile
+            </button>
+          </div>
         </div>
       </div>
     </div>
