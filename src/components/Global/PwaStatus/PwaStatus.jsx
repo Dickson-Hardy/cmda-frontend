@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useSelector } from "react-redux";
 import { useRegisterSW } from "virtual:pwa-register/react";
-import { flushQueuedActions } from "~/utilities/pwa";
+import { flushQueuedActions, isInstalledPwa, reportPwaInstall } from "~/utilities/pwa";
 
 /**
  * Install / update / offline UI for the PWA.
@@ -9,6 +10,9 @@ import { flushQueuedActions } from "~/utilities/pwa";
 const PwaStatus = () => {
   const [isOnline, setIsOnline] = useState(typeof navigator === "undefined" ? true : navigator.onLine);
   const [installPrompt, setInstallPrompt] = useState(null);
+  const accessToken = useSelector((state) => state.token?.accessToken);
+  const userId = useSelector((state) => state.auth?.user?._id);
+  const lastReportedIdentityRef = useRef(null);
 
   // useRegisterSW returns tuple state, not a `registerSW` function. It also
   // registers the worker itself (injectRegister is disabled in vite.config).
@@ -29,7 +33,10 @@ const PwaStatus = () => {
       event.preventDefault();
       setInstallPrompt(event);
     };
-    const installed = () => setInstallPrompt(null);
+    const installed = () => {
+      setInstallPrompt(null);
+      void reportPwaInstall({ source: "appinstalled", accessToken });
+    };
 
     window.addEventListener("online", goOnline);
     window.addEventListener("offline", goOffline);
@@ -41,7 +48,21 @@ const PwaStatus = () => {
       window.removeEventListener("beforeinstallprompt", captureInstall);
       window.removeEventListener("appinstalled", installed);
     };
-  }, []);
+  }, [accessToken]);
+
+  // Track installed PWA launches (essential for iOS Safari which does not fire
+  // `appinstalled`, and links anonymous installs to the member once signed in).
+  useEffect(() => {
+    if (!isInstalledPwa()) return;
+    const identityKey = userId && accessToken ? `member:${userId}` : "anon";
+    if (lastReportedIdentityRef.current === identityKey) return;
+    lastReportedIdentityRef.current = identityKey;
+    const isIosStandalone = typeof navigator !== "undefined" && navigator.standalone === true;
+    void reportPwaInstall({
+      source: isIosStandalone ? "ios_standalone" : "standalone_launch",
+      accessToken: userId ? accessToken : undefined,
+    });
+  }, [userId, accessToken]);
 
   const install = useCallback(async () => {
     if (!installPrompt) return;

@@ -155,3 +155,94 @@ export async function shareContent({ title, text, url }) {
   }
   return false;
 }
+
+const PWA_DEVICE_ID_KEY = "cmda_pwa_device_id";
+
+export function getOrCreatePwaDeviceId() {
+  if (typeof window === "undefined") return "server";
+  try {
+    let id = window.localStorage.getItem(PWA_DEVICE_ID_KEY);
+    if (!id) {
+      id =
+        typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+          ? crypto.randomUUID()
+          : `pwa-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+      window.localStorage.setItem(PWA_DEVICE_ID_KEY, id);
+    }
+    return id;
+  } catch (_) {
+    return `pwa-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+  }
+}
+
+export function getPwaDisplayMode() {
+  if (typeof window === "undefined") return "browser";
+  if (window.navigator?.standalone === true) return "standalone";
+  if (window.matchMedia?.("(display-mode: standalone)").matches) return "standalone";
+  if (window.matchMedia?.("(display-mode: minimal-ui)").matches) return "minimal-ui";
+  if (window.matchMedia?.("(display-mode: fullscreen)").matches) return "fullscreen";
+  return "browser";
+}
+
+export function isInstalledPwa() {
+  const mode = getPwaDisplayMode();
+  return mode === "standalone" || mode === "minimal-ui" || mode === "fullscreen";
+}
+
+export function detectPwaPlatform() {
+  if (typeof navigator === "undefined") return "unknown";
+  const ua = navigator.userAgent || "";
+  if (/iPad|iPhone|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) {
+    return "ios";
+  }
+  if (/Android/i.test(ua)) return "android";
+  if (/Windows|Macintosh|Linux|CrOS/i.test(ua)) return "desktop";
+  return "unknown";
+}
+
+export function detectPwaBrowser() {
+  if (typeof navigator === "undefined") return "Other";
+  const ua = navigator.userAgent || "";
+  if (/Edg\//i.test(ua)) return "Edge";
+  if (/SamsungBrowser/i.test(ua)) return "Samsung Internet";
+  if (/OPR\//i.test(ua) || /Opera/i.test(ua)) return "Opera";
+  if (/Firefox|FxiOS/i.test(ua)) return "Firefox";
+  if (/Chrome|CriOS/i.test(ua)) return "Chrome";
+  if (/Safari/i.test(ua)) return "Safari";
+  return "Other";
+}
+
+/**
+ * Quietly report a PWA installation (`appinstalled`) or standalone launch so
+ * admins can track installed PWA adoption across iOS, Android, and Desktop.
+ */
+export async function reportPwaInstall({ source = "standalone_launch", accessToken } = {}) {
+  if (typeof window === "undefined" || !navigator.onLine) return false;
+  try {
+    const deviceId = getOrCreatePwaDeviceId();
+    const platform = detectPwaPlatform();
+    const browser = detectPwaBrowser();
+    const displayMode = getPwaDisplayMode();
+    const endpoint = accessToken ? "/notifications/pwa-install/me" : "/notifications/pwa-install";
+    const headers = { "Content-Type": "application/json" };
+    if (accessToken) {
+      headers.Authorization = `Bearer ${accessToken}`;
+    }
+    const res = await fetch(`${API_BASE_URL}${endpoint}`, {
+      method: "POST",
+      headers,
+      credentials: "include",
+      body: JSON.stringify({
+        deviceId,
+        platform,
+        browser,
+        displayMode,
+        source,
+        userAgent: (navigator.userAgent || "").slice(0, 300),
+      }),
+    });
+    return res.ok;
+  } catch (_) {
+    return false;
+  }
+}

@@ -15,7 +15,7 @@ self.addEventListener("push", (event) => {
     body: payload.body || payload.message || "You have a new notification.",
     icon: "/icons/icon-192.png",
     badge: "/icons/icon-192.png",
-    tag: payload.tag || "cmda-notification",
+    tag: payload.tag || `cmda-${Date.now()}`,
     data: { url: payload.url || "/dashboard/notifications" },
   };
 
