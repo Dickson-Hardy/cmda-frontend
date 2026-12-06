@@ -157,6 +157,25 @@ export async function shareContent({ title, text, url }) {
 }
 
 const PWA_DEVICE_ID_KEY = "cmda_pwa_device_id";
+const PWA_INSTALLED_KEY = "cmda_pwa_installed";
+
+export function markPwaInstalledLocally() {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(PWA_INSTALLED_KEY, "1");
+  } catch (_) {
+    // ignore storage errors
+  }
+}
+
+export function isPwaMarkedInstalled() {
+  if (typeof window === "undefined") return false;
+  try {
+    return window.localStorage.getItem(PWA_INSTALLED_KEY) === "1";
+  } catch (_) {
+    return false;
+  }
+}
 
 export function getOrCreatePwaDeviceId() {
   if (typeof window === "undefined") return "server";
@@ -217,6 +236,7 @@ export function detectPwaBrowser() {
  * admins can track installed PWA adoption across iOS, Android, and Desktop.
  */
 export async function reportPwaInstall({ source = "standalone_launch", accessToken } = {}) {
+  markPwaInstalledLocally();
   if (typeof window === "undefined" || !navigator.onLine) return false;
   try {
     const deviceId = getOrCreatePwaDeviceId();
