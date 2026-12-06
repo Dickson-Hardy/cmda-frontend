@@ -42,12 +42,10 @@ const SingleOrder = () => {
       {isLoading || isError ? (
         <div className="mt-6">
           <QueryFeedback
-            isLoading={isLoading}
-            isError={isError}
-            error={error}
+            loading={isLoading}
+            error={isError ? error : null}
             onRetry={refetch}
-            loadingMessage="Loading order details..."
-            errorTitle="Could not load order details"
+            label="order details"
           />
         </div>
       ) : (

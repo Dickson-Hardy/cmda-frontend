@@ -8,6 +8,7 @@ import QueryFeedback from "~/components/Global/QueryFeedback/QueryFeedback";
 import { useGetResourceBySlugQuery } from "~/redux/api/resources/resourcesApi";
 import formatDate from "~/utilities/fomartDate";
 import { API_BASE_URL } from "~/utilities/apiBaseUrl";
+import { extractYouTubeVideoId, getYouTubeEmbedUrl, getYouTubeWatchUrl, isYouTubeUrl } from "~/utilities/youtube";
 
 const selectToken = (state) => state.token?.accessToken;
 
@@ -69,6 +70,14 @@ const SingleResource = () => {
     }
   };
 
+  const youtubeVideoId = extractYouTubeVideoId(singleRes?.sourceUrl, singleRes?.slug || slug);
+  const showYouTubePlayer =
+    Boolean(youtubeVideoId) &&
+    (["webinar", "others", "video"].includes(singleRes?.category?.toLowerCase()) ||
+      isYouTubeUrl(singleRes?.sourceUrl));
+  const youtubeEmbedUrl = getYouTubeEmbedUrl(youtubeVideoId);
+  const youtubeWatchUrl = getYouTubeWatchUrl(youtubeVideoId, singleRes?.sourceUrl);
+
   return (
     <div>
       <BackButton label="Back to Resources" to="/dashboard/resources" />
@@ -76,12 +85,10 @@ const SingleResource = () => {
       {isLoading || isError ? (
         <div className="mt-8">
           <QueryFeedback
-            isLoading={isLoading}
-            isError={isError}
-            error={error}
+            loading={isLoading}
+            error={isError ? error : null}
             onRetry={refetch}
-            loadingMessage="Loading resource..."
-            errorTitle="Could not load resource"
+            label="resource"
           />
         </div>
       ) : (
@@ -104,17 +111,32 @@ const SingleResource = () => {
           dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(singleRes?.description || "") }}
         />
 
-        {["Webinar", "Others"].includes(singleRes?.category) && (
-          <div className="relative pb-[56.25%] h-0 overflow-hidden mb-8">
-            <iframe
-              className="absolute top-0 left-0 w-full h-full border-0"
-              width="560"
-              height="315"
-              src={`https://www.youtube.com/embed/${slug}`}
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-              allowFullScreen
-              title="Embedded youtube"
-            />
+        {showYouTubePlayer && (
+          <div className="mb-8 space-y-2">
+            <div className="relative pb-[56.25%] h-0 overflow-hidden rounded-xl bg-black">
+              <iframe
+                className="absolute top-0 left-0 w-full h-full border-0"
+                width="560"
+                height="315"
+                src={youtubeEmbedUrl}
+                referrerPolicy="strict-origin-when-cross-origin"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                allowFullScreen
+                title={singleRes?.title || "CMDA YouTube Resource"}
+              />
+            </div>
+            {youtubeWatchUrl && (
+              <div className="flex justify-end">
+                <a
+                  href={youtubeWatchUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-xs font-semibold text-primary hover:underline"
+                >
+                  Having trouble playing? Watch on YouTube &rarr;
+                </a>
+              </div>
+            )}
           </div>
         )}
 

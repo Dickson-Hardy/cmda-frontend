@@ -10,12 +10,12 @@ const resourceApi = api.injectEndpoints({
       transformResponse: (response) => response.data,
     }),
     getResourceBySlug: build.query({
-      query: (slug) => ({ url: `/resources/${slug}` }),
+      query: (slug) => ({ url: `/resources/${encodeURIComponent(slug)}` }),
       transformResponse: (response) => response.data,
     }),
     downloadResource: build.query({
       query: (slug) => ({
-        url: `/resources/${slug}/download`,
+        url: `/resources/${encodeURIComponent(slug)}/download`,
       }),
       transformResponse: (response) => response?.data ?? response,
     }),

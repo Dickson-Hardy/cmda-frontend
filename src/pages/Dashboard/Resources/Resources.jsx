@@ -80,7 +80,7 @@ const DashboardResources = () => {
           <>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6 md:gap-8">
               {resources.map((res) => (
-                <Link to={`/dashboard/resources/${res.slug}`} key={res._id}>
+                <Link to={`/dashboard/resources/${encodeURIComponent(res.slug)}`} key={res._id}>
                   <ResourceCard
                     image={res?.featuredImage}
                     title={res?.title}

@@ -203,7 +203,7 @@ const DashboardHomePage = () => {
         ) : (
           <MultiItemCarousel>
             {allResources?.items?.map((res) => (
-              <Link to={`/dashboard/resources/${res.slug}`} key={res.slug} className="mb-4 mx-10">
+              <Link to={`/dashboard/resources/${encodeURIComponent(res.slug)}`} key={res.slug} className="mb-4 mx-10">
                 <ResourceCard
                   image={res?.featuredImage}
                   title={res?.title}
