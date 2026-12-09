@@ -12,6 +12,18 @@ const profileApi = api.injectEndpoints({
       query: (payload) => ({ url: `/auth/me`, method: "PATCH", body: payload }),
       transformErrorResponse: (response) => response.data?.message,
     }),
+    // set or clear the short community status: a string, or { statusText, statusClearAfter }
+    updateStatus: build.mutation({
+      extraOptions: { handlesError: true },
+      query: (input) => ({
+        url: `/auth/me`,
+        method: "PATCH",
+        body: typeof input === "string" ? { statusText: input } : input,
+      }),
+      transformResponse: (response) => response.data,
+      transformErrorResponse: (response) => response.data?.message,
+      invalidatesTags: ["MEMBER_STATUSES"],
+    }),
     // update password
     updatePassword: build.mutation({
       extraOptions: { handlesError: true },
@@ -34,6 +46,7 @@ const profileApi = api.injectEndpoints({
 
 export const {
   useEditProfileMutation,
+  useUpdateStatusMutation,
   useUpdatePasswordMutation,
   useGetTransitionQuery,
   useCreateUpdateTransitionMutation,

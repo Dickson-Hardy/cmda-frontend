@@ -59,10 +59,11 @@ const DashboardMembersPage = () => {
               ?.filter((x) => x._id !== user?._id)
               .map((mem) => (
                 <MemberCard
-                  key={mem.membershipId}
+                  key={mem._id}
                   memId={mem.membershipId}
                   id={mem._id}
                   width="auto"
+                  statusText={mem.statusText}
                   fullName={mem.fullName}
                   avatar={mem.avatarUrl}
                   role={mem.role}

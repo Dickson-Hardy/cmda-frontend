@@ -55,6 +55,7 @@ export const api = createApi({
   refetchOnMountOrArgChange: 60,
   keepUnusedDataFor: 60,
   tagTypes: [
+    "MEMBER_STATUSES",
     "Auth",
     "User",
     "Events",

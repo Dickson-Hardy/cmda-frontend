@@ -23,6 +23,7 @@ import LifetimeMemberStatus from "~/components/Global/LifetimeMemberStatus/Lifet
 import { getApiErrorMessage } from "~/utilities/getApiErrorMessage";
 import { useGetSubscriptionStatusQuery } from "~/redux/api/payments/subscriptionApi";
 import { formatCurrency } from "~/utilities/formatCurrency";
+import { ProfileStatus } from "~/components/Global/StatusEditor/StatusEditor";
 
 const DashboardProfilePage = () => {
   const { user } = useSelector(selectAuth);
@@ -153,6 +154,7 @@ const DashboardProfilePage = () => {
             <ProfileImageUpdate />
             <div className="flex flex-col justify-between h-full w-full">
               <h3 className="capitalize font-semibold text-lg mb-4">{user?.fullName || "No Name"}</h3>
+              <ProfileStatus />
               <p className="text-sm font-medium mb-4">
                 <span className="text-gray">ID: </span> {user?.membershipId}
               </p>

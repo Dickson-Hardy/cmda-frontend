@@ -74,7 +74,7 @@ export default function SupportPortal({ embedded = false }) {
     const sharedText = params.get("text") || "";
     const sharedUrl = params.get("url") || "";
     return {
-      kind: "complaint",
+      kind: params.get("kind") === "feedback" ? "feedback" : "complaint",
       category: "general",
       name: params.get("name") || "",
       email: params.get("email") || "",

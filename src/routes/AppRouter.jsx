@@ -36,6 +36,7 @@ import { selectAuth } from "~/redux/features/auth/authSlice";
 import DashboardPaymentsPage from "~/pages/Dashboard/Payments/Payments";
 import DashboardStoreOrderHistoryPage from "~/pages/Dashboard/Store/OrderHistory/OrderHistory";
 import DashboardSettingsPage from "~/pages/Dashboard/Settings/Settings";
+import DashboardMorePage from "~/pages/Dashboard/More/More";
 import SingleResource from "~/pages/Dashboard/Resources/SingleResource";
 import PaymentSuccessful from "~/pages/Dashboard/Payments/PaymentSuccessful";
 import OrderSuccessful from "~/pages/Dashboard/Store/OrderHistory/OrderSuccessful";
@@ -148,6 +149,7 @@ const router = createBrowserRouter([
             { path: "payments", element: <DashboardPaymentsPage /> },
             { path: "payments/successful", element: <PaymentSuccessful /> },
             { path: "settings", element: <DashboardSettingsPage /> },
+            { path: "more", element: <DashboardMorePage /> },
             { path: "notifications", element: <DashboardNotificationsPage /> },
             { path: "notifications/:id", element: <SingleNotification /> },
           ],

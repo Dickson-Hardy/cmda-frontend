@@ -226,34 +226,10 @@ const ProfileCompletionPrompt = () => {
 const DashboardLayout = ({ withOutlet = true, children }) => {
   const dispatch = useDispatch();
   const { socket } = useSocket();
+  // Like the mobile app: a tab rail on desktop, a bottom tab bar on phones, no slide-out drawer.
   const isSmallScreen = useIsSmallScreen("767px");
-  const [isSidebarOpen, setSidebarOpen] = useState(!isSmallScreen);
-
-  const toggleSidebar = useCallback(() => {
-    setSidebarOpen((open) => !open);
-  }, []);
-
-  // Callback to open sidebar (for tutorial mobile navigation)
-  const openSidebar = useCallback(() => {
-    if (isSmallScreen) {
-      setSidebarOpen(true);
-    }
-  }, [isSmallScreen]);
-
-  // Callback to close sidebar (for tutorial mobile navigation)
-  const closeSidebar = useCallback(() => {
-    if (isSmallScreen) {
-      setSidebarOpen(false);
-    }
-  }, [isSmallScreen]);
-
-  useEffect(() => {
-    if (!isSmallScreen) {
-      setSidebarOpen(true); // Keep sidebar open on large screens
-    } else {
-      setSidebarOpen(false); // Default to closed on small screens
-    }
-  }, [isSmallScreen]);
+  const isSidebarOpen = !isSmallScreen;
+  const noop = useCallback(() => {}, []);
 
   const { data: { unreadMessagesCount, unreadNotificationCount } = {} } = useGetNotificationStatsQuery(null, {
     pollingInterval: 300000,
@@ -279,35 +255,20 @@ const DashboardLayout = ({ withOutlet = true, children }) => {
   }, [unreadNotificationCount]);
 
   return (
-    <TutorialProvider isSidebarOpen={isSidebarOpen} onOpenSidebar={openSidebar} onCloseSidebar={closeSidebar}>
+    <TutorialProvider isSidebarOpen={isSidebarOpen} onOpenSidebar={noop} onCloseSidebar={noop}>
       <div className="bg-background">
-        <Header
-          unreadMessagesCount={unreadMessagesCount}
-          unreadNotificationCount={unreadNotificationCount}
-          onToggleSidebar={toggleSidebar}
-        />
+        <Header unreadMessagesCount={unreadMessagesCount} unreadNotificationCount={unreadNotificationCount} />
 
         <div className="flex h-dvh overflow-hidden">
-          <Sidebar
-            isOpen={isSidebarOpen}
-            onToggleSidebar={toggleSidebar}
-            onNavigate={closeSidebar}
-            navLinks={NAV_LINKS}
-            unreadMessagesCount={unreadMessagesCount}
-          />
-          <div
-            className={classNames(
-              isSidebarOpen && "md:ml-60",
-              "min-w-0 flex-1 flex flex-col overflow-hidden transition-all duration-300"
-            )}
-          >
+          <Sidebar navLinks={NAV_LINKS} />
+          <div className="md:ml-60 min-w-0 flex-1 flex flex-col overflow-hidden">
             <main className="main-offset flex-1 overflow-x-hidden overflow-y-auto p-4 md:p-6 pb-safe-nav md:pb-6">
               {withOutlet ? <Outlet /> : children}
             </main>
           </div>
         </div>
 
-        <BottomNav navLinks={NAV_LINKS} toggleSidebar={toggleSidebar} />
+        <BottomNav navLinks={NAV_LINKS} />
 
         {/* Tutorial Integration - Overlay and Modal */}
         <TutorialIntegration />

@@ -1,9 +1,10 @@
 import { useMemo } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import icons from "~/assets/js/icons";
 import BackButton from "~/components/Global/BackButton/BackButton";
 import Button from "~/components/Global/Button/Button";
 import Loading from "~/components/Global/Loading/Loading";
+import MemberAvatar from "~/components/Global/MemberAvatar/MemberAvatar";
+import { fromNow } from "~/utilities/timeFromNow";
 import { useGetSingleUserQuery } from "~/redux/api/user/userApi";
 import { classNames } from "~/utilities/classNames";
 
@@ -39,29 +40,24 @@ const DashboardMemberDetailsPage = () => {
           </Button>
         </div>
 
-        {member?.avatarUrl ? (
-          <img
-            className="size-32 md:size-40 bg-cover bg-white p-1 rounded-full mx-auto"
+        <div className="flex justify-center">
+          <MemberAvatar
             src={member?.avatarUrl}
-            alt=""
+            name={member?.fullName || member?.firstName}
+            role={member?.role}
+            className="size-32 md:size-40"
+            iconClassName="text-8xl"
           />
-        ) : (
-          <div className="text-center">
-            <span
-              className={classNames(
-                "inline-flex justify-center items-center text-8xl size-32 md:size-40 border p-1 rounded-full",
-                member?.role === "Doctor"
-                  ? "bg-onSecondary text-secondary"
-                  : member?.role.includes("Global")
-                    ? "bg-onTertiary text-tertiary"
-                    : "bg-onPrimary text-primary"
-              )}
-            >
-              {icons.person}
-            </span>
-          </div>
-        )}
+        </div>
         <h5 className="text-center font-semibold mt-1">{member?.membershipId}</h5>
+        {member?.statusText ? (
+          <p className="text-center text-sm text-muted italic mt-2 px-5">
+            &ldquo;{member.statusText}&rdquo;
+            {member.statusUpdatedAt ? (
+              <span className="not-italic text-xs text-gray"> · {fromNow(member.statusUpdatedAt)}</span>
+            ) : null}
+          </p>
+        ) : null}
 
         {isLoading ? (
           <Loading height={48} width={48} className="text-primary mx-auto my-40" />

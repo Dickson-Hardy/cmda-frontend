@@ -1,64 +1,133 @@
 import { useState } from "react";
-import { useDispatch, useSelector } from "react-redux";
+import { useSelector } from "react-redux";
 import { NavLink, useNavigate } from "react-router-dom";
+import { BsGlobe } from "react-icons/bs";
+import { FaUserDoctor, FaUserGraduate } from "react-icons/fa6";
 import icons from "~/assets/js/icons";
 import ConfirmationModal from "~/components/Global/ConfirmationModal/ConfirmationModal";
 import Dropdown from "~/components/Global/Dropdown/DropDown";
-import Logo from "~/components/Global/Logo/Logo";
-import { setUser } from "~/redux/features/auth/authSlice";
-import { clearTokens } from "~/redux/features/auth/tokenSlice";
-import { useLogoutAllMutation } from "~/redux/api/auth/authApi";
-import { useUnsubscribeFromPushMutation } from "~/redux/api/notification/notificationApi";
-import { removeLocalPushSubscription } from "~/utilities/pwa";
+import StatusEditorModal from "~/components/Global/StatusEditor/StatusEditor";
+import { useMyStatus } from "~/components/Global/StatusEditor/statusUtils";
+import { useLogout } from "~/hooks/useLogout";
 import { classNames } from "~/utilities/classNames";
 
 const iconButtonClass =
-  "relative inline-flex items-center p-1.5 text-xl font-medium text-center text-primary rounded-lg hover:bg-onPrimary focus-visible:ring-2 focus-visible:ring-primary/40";
+  "relative inline-flex items-center justify-center min-h-11 min-w-11 text-2xl text-primary rounded-lg hover:bg-onPrimary focus-visible:ring-2 focus-visible:ring-primary/40";
 
-const Header = ({ unreadMessagesCount, unreadNotificationCount, onToggleSidebar }) => {
-  const dispatch = useDispatch();
+const badgeClass =
+  "absolute inline-flex items-center justify-center min-w-5 h-5 px-1 text-[10px] font-bold text-white bg-primary border-2 border-white rounded-full top-0.5 end-0.5";
+
+const roleIcon = (role) =>
+  role === "Student" ? <FaUserGraduate /> : role === "Doctor" ? <FaUserDoctor /> : <BsGlobe />;
+
+const roleLabel = (role) => (role === "GlobalNetwork" ? "Global Network" : role);
+
+const menuItemClass = ({ isActive }) =>
+  classNames(
+    "flex items-center gap-3 px-5 py-2.5 border-t font-medium transition-all",
+    isActive ? "bg-onPrimary text-primary" : "text-ink hover:bg-onPrimary"
+  );
+
+/** Same layout as the mobile app header: you on the left, messages and notifications on the right. */
+const Header = ({ unreadMessagesCount, unreadNotificationCount }) => {
   const navigate = useNavigate();
+  const logout = useLogout();
   const user = useSelector((state) => state.auth.user);
   const { cartItems } = useSelector((state) => state.cart);
   const [logoutOpen, setLogoutOpen] = useState(false);
-  const [unsubscribeFromPush] = useUnsubscribeFromPushMutation();
-  const [logoutAll] = useLogoutAllMutation();
+  const [statusOpen, setStatusOpen] = useState(false);
+  const { statusText } = useMyStatus();
 
-  const handleLogout = async () => {
-    try {
-      const endpoint = await removeLocalPushSubscription();
-      if (endpoint) await unsubscribeFromPush({ endpoint }).unwrap();
-    } catch (_) {
-      // Push cleanup failure must not block logout.
-    }
-    try {
-      await logoutAll().unwrap();
-    } catch (_) {
-      // Still clear local state if the server call fails (offline, expired token, etc.).
-    }
-    dispatch(clearTokens());
-    dispatch(setUser(null));
-    setLogoutOpen(false);
-    navigate("/login", { replace: true });
-  };
-
-  const fullName = user ? [user.firstName, user?.middleName, user.lastName].filter(Boolean).join(" ") : "No Name";
+  const fullName = user?.fullName || [user?.firstName, user?.middleName, user?.lastName].filter(Boolean).join(" ");
 
   return (
-    <header className="bg-white fixed inset-x-0 top-safe z-50 shadow">
-      <nav className="h-full w-full flex items-center gap-2 md:gap-3 p-3 px-3 md:px-6 py-3" aria-label="Dashboard header">
-        <button
-          type="button"
-          aria-label="Toggle navigation"
-          onClick={onToggleSidebar}
-          className="hidden md:inline-flex items-center p-1.5 text-xl text-primary rounded-lg hover:bg-onPrimary focus-visible:ring-2 focus-visible:ring-primary/40"
+    <header className="bg-white fixed left-0 right-0 md:left-60 top-safe z-50 shadow">
+      <nav className="flex items-center gap-1 md:gap-2 px-3 md:px-6 py-2.5" aria-label="Account and alerts">
+        <Dropdown
+          className="!left-0 !right-auto"
+          toggleElement={
+            <button
+              type="button"
+              aria-label="Account menu"
+              data-tutorial="nav-profile"
+              className="flex items-center gap-2.5 min-w-0 max-w-full rounded-xl pr-2 text-left hover:bg-onPrimary focus-visible:ring-2 focus-visible:ring-primary/40"
+            >
+              {user?.avatarUrl ? (
+                <img
+                  src={user.avatarUrl}
+                  alt=""
+                  className="bg-onPrimary object-cover rounded-full h-12 w-12 flex-shrink-0"
+                />
+              ) : (
+                <span className="h-12 w-12 flex-shrink-0 bg-onPrimary rounded-full inline-flex items-center justify-center text-3xl text-primary">
+                  {icons.person}
+                </span>
+              )}
+              <span className="min-w-0">
+                <span className="block font-semibold text-ink capitalize truncate">{fullName || "Member"}</span>
+                <span className="flex items-center gap-1.5 text-sm text-gray-dark">
+                  <span className="text-primary" aria-hidden="true">
+                    {roleIcon(user?.role)}
+                  </span>
+                  {roleLabel(user?.role)}
+                </span>
+              </span>
+            </button>
+          }
         >
-          {icons.menu}
-        </button>
-        <Logo className="w-auto h-10 sm:h-12 md:hidden" />
+          <ul className="w-64 rounded-2xl text-sm pt-2 pb-2 bg-white shadow-lg border border-gray/20">
+            <li className="py-2 px-5">
+              <p className="font-semibold truncate">{fullName || "Member"}</p>
+              <p className="text-xs text-gray truncate">{user?.email || "----"}</p>
+            </li>
+            <li>
+              <NavLink to="/dashboard/profile" className={menuItemClass}>
+                <span className="text-lg" aria-hidden="true">
+                  {icons.person}
+                </span>
+                View profile
+              </NavLink>
+            </li>
+            <li>
+              <button
+                type="button"
+                className="flex w-full gap-3 items-center text-left text-ink border-t px-5 py-2.5 hover:bg-onPrimary transition-all"
+                onClick={() => setStatusOpen(true)}
+              >
+                <span className="text-lg" aria-hidden="true">
+                  {icons.message}
+                </span>
+                <span className="min-w-0">
+                  <span className="block font-medium">{statusText ? "Edit status" : "Set a status"}</span>
+                  {statusText ? <span className="block text-xs text-gray truncate">{statusText}</span> : null}
+                </span>
+              </button>
+            </li>
+            <li>
+              <NavLink to="/dashboard/settings" className={menuItemClass}>
+                <span className="text-lg" aria-hidden="true">
+                  {icons.settings}
+                </span>
+                Settings
+              </NavLink>
+            </li>
+            <li>
+              <button
+                type="button"
+                className="flex w-full gap-3 items-center text-error border-t px-5 py-2.5 hover:bg-onPrimary transition-all"
+                onClick={() => setLogoutOpen(true)}
+              >
+                <span className="text-lg" aria-hidden="true">
+                  {icons.logout}
+                </span>
+                Logout
+              </button>
+            </li>
+          </ul>
+        </Dropdown>
 
         <div className="flex-1" />
-        {/* Shopping Cart */}
+
         {cartItems.length ? (
           <button
             type="button"
@@ -67,101 +136,31 @@ const Header = ({ unreadMessagesCount, unreadNotificationCount, onToggleSidebar 
             onClick={() => navigate("/dashboard/store/cart")}
           >
             {icons.cart}
-            <span className="absolute inline-flex items-center justify-center w-6 h-6 text-[10px] font-bold text-white bg-secondary border-2 border-white rounded-full -top-2 -end-2">
-              {cartItems.length}
-            </span>
+            <span className={classNames(badgeClass, "bg-secondary")}>{cartItems.length}</span>
           </button>
         ) : null}
-        {/* Message Icon */}
         <button
           type="button"
-          aria-label="Messages"
+          aria-label={unreadMessagesCount ? `Messages, ${unreadMessagesCount} unread` : "Messages"}
+          data-tutorial="nav-messaging"
           className={iconButtonClass}
           onClick={() => navigate("/dashboard/messaging")}
         >
           {icons.message}
-          {unreadMessagesCount ? (
-            <span className="absolute inline-flex items-center justify-center w-6 h-6 text-[10px] font-bold text-white bg-primary border-2 border-white rounded-full -top-2 -end-2">
-              {unreadMessagesCount}
-            </span>
-          ) : null}
+          {unreadMessagesCount ? <span className={badgeClass}>{unreadMessagesCount}</span> : null}
         </button>
-        {/* Notification Icon */}
         <button
           type="button"
-          aria-label="Notifications"
+          aria-label={unreadNotificationCount ? `Notifications, ${unreadNotificationCount} unread` : "Notifications"}
           className={iconButtonClass}
           onClick={() => navigate("/dashboard/notifications")}
         >
           {icons.bell}
-          {unreadNotificationCount ? (
-            <span className="absolute inline-flex items-center justify-center w-6 h-6 text-[10px] font-bold text-white bg-primary border-2 border-white rounded-full -top-2 -end-2">
-              {unreadNotificationCount}
-            </span>
-          ) : null}
+          {unreadNotificationCount ? <span className={badgeClass}>{unreadNotificationCount}</span> : null}
         </button>
-        {/* Avatar Dropdown */}
-        <Dropdown
-          toggleElement={
-            <button
-              type="button"
-              aria-label="Account menu"
-              className="inline-flex items-center gap-2 hover:bg-onPrimary transition rounded-lg focus-visible:ring-2 focus-visible:ring-primary/40"
-            >
-              {user?.avatarUrl ? (
-                <img src={user.avatarUrl} alt="" className="bg-onPrimary object-cover rounded-full h-10 w-10 flex-shrink-0" />
-              ) : (
-                <span className="h-10 w-10 flex-shrink-0 bg-onPrimary rounded-full inline-flex items-center justify-center text-3xl text-primary">
-                  {icons.person}
-                </span>
-              )}
-              <span className="hidden md:inline-block">{icons.caretDown}</span>
-            </button>
-          }
-        >
-          <ul className="w-56 rounded-2xl text-sm pt-2 pb-2 bg-white shadow-lg border border-gray/20">
-            <li className="py-2 px-4 truncate">
-              <p className="font-semibold truncate">{fullName || "No Name"}</p>
-              <p className="text-xs text-gray truncate">{user?.email || "----"}</p>
-            </li>
-            <li>
-              <NavLink
-                to="/dashboard/profile"
-                className={({ isActive }) =>
-                  classNames(
-                    "flex items-center gap-3 px-5 py-2 cursor-pointer border-t font-medium transition-all",
-                    isActive ? "bg-onPrimary text-primary" : "bg-transparent text-ink hover:bg-onPrimary"
-                  )
-                }
-              >
-                <span className="text-lg">{icons.person}</span> View profile
-              </NavLink>
-            </li>
-            <li>
-              <NavLink
-                to="/dashboard/settings"
-                className={({ isActive }) =>
-                  classNames(
-                    "flex items-center gap-3 px-5 py-2 cursor-pointer border-t font-medium transition-all",
-                    isActive ? "bg-onPrimary text-primary" : "bg-transparent text-ink hover:bg-onPrimary"
-                  )
-                }
-              >
-                <span className="text-lg">{icons.settings}</span> Settings
-              </NavLink>
-            </li>
-            <li>
-              <button
-                type="button"
-                className="flex gap-3 items-center text-ink cursor-pointer border-t px-5 py-2 hover:bg-onPrimary transition-all"
-                onClick={() => setLogoutOpen(true)}
-              >
-                <span className="text-lg">{icons.logout}</span> Logout
-              </button>
-            </li>
-          </ul>
-        </Dropdown>
       </nav>
+
+      <StatusEditorModal isOpen={statusOpen} onClose={() => setStatusOpen(false)} />
 
       <ConfirmationModal
         isOpen={logoutOpen}
@@ -169,7 +168,10 @@ const Header = ({ unreadMessagesCount, unreadNotificationCount, onToggleSidebar 
         icon={<span>{icons.logout}</span>}
         title="Log out of CMDA?"
         subtitle="You'll need to sign in again to access your account."
-        mainAction={handleLogout}
+        mainAction={async () => {
+          await logout();
+          setLogoutOpen(false);
+        }}
         mainActionText="Log out"
       />
     </header>

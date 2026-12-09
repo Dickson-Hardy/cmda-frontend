@@ -1,41 +1,27 @@
 import { Link, useNavigate } from "react-router-dom";
-import icons from "~/assets/js/icons";
+import MemberAvatar from "~/components/Global/MemberAvatar/MemberAvatar";
 import { classNames } from "~/utilities/classNames";
 import convertToCapitalizedWords from "~/utilities/convertToCapitalizedWords";
 
-const MemberCard = ({ width = 240, fullName, id, memId, avatar, role, region, className }) => {
+const MemberCard = ({ width = 240, fullName, id, memId, avatar, role, region, statusText, className }) => {
   const navigate = useNavigate();
 
   return (
-    <div className={classNames("bg-white border rounded-xl hover:shadow pt-4", className)} style={{ width }}>
-      {avatar ? (
-        <img
-          className={classNames(
-            "size-20 object-cover p-1 rounded-full mx-auto",
-            role === "Student" ? "bg-onSecondary" : role?.includes("Global") ? "bg-onTertiary" : "bg-onPrimary"
-          )}
-          src={avatar}
-          alt={fullName || "CMDA member"}
-        />
-      ) : (
-        <div className="text-center">
-          <span
-            className={classNames(
-              "inline-flex justify-center items-center text-4xl size-20 p-1 rounded-full",
-              role === "Doctor"
-                ? "bg-onPrimary text-primary"
-                : role === "Student"
-                  ? "bg-onSecondary text-secondary"
-                  : "bg-onTertiary text-tertiary"
-            )}
-          >
-            {icons.person}
-          </span>
-        </div>
-      )}
+    <div
+      className={classNames("bg-white border rounded-xl hover:shadow pt-4 flex flex-col", className)}
+      style={{ width }}
+    >
+      <div className="flex justify-center">
+        <MemberAvatar src={avatar} name={fullName} role={role} className="size-20" iconClassName="text-4xl" />
+      </div>
 
-      <div className="text-center px-2 mt-2">
+      <div className="text-center px-2 mt-2 flex-1">
         <h2 className="text-sm font-bold mb-1.5 truncate">{fullName}</h2>
+        {statusText ? (
+          <p className="text-xs text-muted italic line-clamp-2 mb-1.5" title={statusText}>
+            &ldquo;{statusText}&rdquo;
+          </p>
+        ) : null}
         <span
           className={classNames(
             "px-2 py-1 capitalize text-xs font-semibold rounded-3xl",
