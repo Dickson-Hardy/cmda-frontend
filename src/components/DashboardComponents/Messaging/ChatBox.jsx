@@ -134,7 +134,14 @@ const ChatBox = ({ userId, recipientId }) => {
     const tempId = `temp_${clientMessageId}`;
     setAllMessages((previous) => [
       ...previous,
-      { _id: tempId, clientMessageId, sender: userId, receiver: recipientId, content, createdAt: new Date().toISOString() },
+      {
+        _id: tempId,
+        clientMessageId,
+        sender: userId,
+        receiver: recipientId,
+        content,
+        createdAt: new Date().toISOString(),
+      },
     ]);
     setInputValue("");
     setInputHeight(48);
@@ -156,11 +163,34 @@ const ChatBox = ({ userId, recipientId }) => {
 
   const scrollRef = useRef(null);
   const messagesContainerRef = useRef(null);
+  const nearBottom = useRef(true);
+  const lastSeenId = useRef(null);
+  const lastMessage = allMessages[allMessages.length - 1];
+
+  // Follow the conversation only when something new lands at the bottom, and only by scrolling the
+  // message list itself: scrollIntoView also scrolled the whole page, so ticks and typing made it jump.
+  useEffect(() => {
+    const container = messagesContainerRef.current;
+    if (!container || !lastMessage) return;
+    const firstLoad = lastSeenId.current === null;
+    const isNew = lastMessage._id !== lastSeenId.current;
+    lastSeenId.current = lastMessage._id;
+    const mine = String(lastMessage.sender) === String(userId);
+    if (firstLoad || (isNew && (mine || nearBottom.current))) {
+      container.scrollTo({ top: container.scrollHeight, behavior: firstLoad ? "auto" : "smooth" });
+    }
+  }, [lastMessage, userId]);
+
+  // The typing dots only nudge the list when the member is already at the bottom.
+  useEffect(() => {
+    const container = messagesContainerRef.current;
+    if (container && otherTyping && nearBottom.current) container.scrollTop = container.scrollHeight;
+  }, [otherTyping]);
 
   useEffect(() => {
-    // Only auto-scroll on new messages or first page load, not on "load more"
-    if (page === 1) scrollRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [allMessages, otherTyping, page]);
+    lastSeenId.current = null;
+    nearBottom.current = true;
+  }, [recipientId]);
 
   const handleLoadMore = () => {
     if (chatData?.pagination?.hasMore && !isFetching) setPage((prev) => prev + 1);
@@ -168,6 +198,7 @@ const ChatBox = ({ userId, recipientId }) => {
 
   const handleScroll = () => {
     const container = messagesContainerRef.current;
+    if (container) nearBottom.current = container.scrollHeight - container.scrollTop - container.clientHeight < 80;
     if (container && container.scrollTop < 50 && chatData?.pagination?.hasMore && !isFetching) {
       setPage((prev) => prev + 1);
     }
