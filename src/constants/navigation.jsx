@@ -1,4 +1,17 @@
-import icons from "~/assets/js/icons";
+import {
+  IoBook,
+  IoBookOutline,
+  IoCalendar,
+  IoCalendarOutline,
+  IoGrid,
+  IoGridOutline,
+  IoHome,
+  IoHomeOutline,
+  IoWallet,
+  IoWalletOutline,
+} from "react-icons/io5";
+
+// One icon family for every tab: outline when idle, filled when active (same set as the mobile app).
 
 /**
  * Main navigation, matching the mobile app's five tabs.
@@ -9,7 +22,8 @@ export const NAV_LINKS = [
   {
     title: "Home",
     link: "/dashboard",
-    icon: icons.home,
+    icon: <IoHomeOutline />,
+    activeIcon: <IoHome />,
     tutorial: "home",
     match: [
       "/dashboard/members",
@@ -22,16 +36,32 @@ export const NAV_LINKS = [
   {
     title: "Events",
     link: "/dashboard/events",
-    icon: icons.calendar,
+    icon: <IoCalendarOutline />,
+    activeIcon: <IoCalendar />,
     tutorial: "events",
     match: ["/dashboard/conferences"],
   },
-  { title: "Resources", link: "/dashboard/resources", icon: icons.youtube, tutorial: "resources", match: [] },
-  { title: "Payment", link: "/dashboard/payments", icon: icons.card, tutorial: "payments", match: [] },
+  {
+    title: "Resources",
+    link: "/dashboard/resources",
+    icon: <IoBookOutline />,
+    activeIcon: <IoBook />,
+    tutorial: "resources",
+    match: [],
+  },
+  {
+    title: "Payment",
+    link: "/dashboard/payments",
+    icon: <IoWalletOutline />,
+    activeIcon: <IoWallet />,
+    tutorial: "payments",
+    match: [],
+  },
   {
     title: "More",
     link: "/dashboard/more",
-    icon: icons.menu,
+    icon: <IoGridOutline />,
+    activeIcon: <IoGrid />,
     tutorial: "more",
     match: [
       "/dashboard/profile",
