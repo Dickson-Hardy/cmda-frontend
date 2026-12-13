@@ -1,11 +1,41 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { IoChatbubbleEllipsesOutline } from "react-icons/io5";
+import { router } from "~/routes/AppRouter";
 const SupportPortal = lazy(() => import("./SupportPortal"));
+
+/**
+ * Signed-in pages reach the same form from More → "Complaints & feedback", so the floating
+ * button stays off them: it used to sit on top of send buttons, form actions and list items.
+ */
+const hidesLauncher = (path) => path.startsWith("/support") || path.startsWith("/dashboard");
+
+const usePathname = () => {
+  const [path, setPath] = useState(() => router.state.location.pathname);
+  useEffect(() => router.subscribe((state) => setPath(state.location.pathname)), []);
+  return path;
+};
 
 export default function SupportLauncher() {
   const [open, setOpen] = useState(false);
   const [opened, setOpened] = useState(false);
   const trigger = useRef(null);
   const dialog = useRef(null);
+  const path = usePathname();
+  const [typing, setTyping] = useState(false);
+
+  // On phones the keyboard pushes the button up over the field being filled in: step aside while typing.
+  useEffect(() => {
+    const isField = (el) =>
+      el?.matches?.("input:not([type=checkbox]):not([type=radio]), textarea, select, [contenteditable=true]");
+    const onFocusIn = (event) => setTyping(isField(event.target));
+    const onFocusOut = () => setTyping(false);
+    document.addEventListener("focusin", onFocusIn);
+    document.addEventListener("focusout", onFocusOut);
+    return () => {
+      document.removeEventListener("focusin", onFocusIn);
+      document.removeEventListener("focusout", onFocusOut);
+    };
+  }, []);
   useEffect(() => {
     if (!open) return;
     const previous = document.body.style.overflow;
@@ -37,13 +67,20 @@ export default function SupportLauncher() {
       triggerButton?.focus();
     };
   }, [open]);
-  if (window.location.pathname.startsWith("/support")) return null;
+  if (hidesLauncher(path) && !open) return null;
   return (
     <>
       <button
         ref={trigger}
         type="button"
-        className="fixed right-4 bottom-24 md:bottom-6 z-40 rounded-full bg-primary text-white px-4 py-3 shadow-lg text-sm font-semibold"
+        className={[
+          "fixed right-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] md:bottom-6 z-40",
+          "items-center gap-2 rounded-full bg-primary text-white shadow-lg text-sm font-semibold",
+          "size-12 justify-center md:size-auto md:px-4 md:py-3",
+          typing ? "hidden md:inline-flex" : "inline-flex",
+        ].join(" ")}
+        aria-label="Help & feedback"
+        title="Help & feedback"
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => {
@@ -51,7 +88,8 @@ export default function SupportLauncher() {
           setOpen(true);
         }}
       >
-        Help & feedback
+        <IoChatbubbleEllipsesOutline className="text-xl" aria-hidden="true" />
+        <span className="hidden md:inline">Help & feedback</span>
       </button>
       {opened ? (
         <div

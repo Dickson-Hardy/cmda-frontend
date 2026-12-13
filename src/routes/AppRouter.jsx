@@ -68,7 +68,9 @@ const HomeRedirect = () => {
 };
 
 // ================= ROUTES ======================= //
-const router = createBrowserRouter([
+// Shared with SupportLauncher, which sits outside the router and follows page changes.
+// eslint-disable-next-line react-refresh/only-export-components
+export const router = createBrowserRouter([
     {
       path: "/support/embed",
       element: (

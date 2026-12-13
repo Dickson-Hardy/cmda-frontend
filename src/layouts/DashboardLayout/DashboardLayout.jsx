@@ -244,9 +244,14 @@ const DashboardLayout = ({ withOutlet = true, children }) => {
     };
     socket.on("notification:new", refreshNotifications);
     socket.on("connect", refreshNotifications);
+    // Unread message badge: update when a message arrives or a conversation is read on any device.
+    socket.on("message:new", refreshNotifications);
+    socket.on("conversation:read", refreshNotifications);
     return () => {
       socket.off("notification:new", refreshNotifications);
       socket.off("connect", refreshNotifications);
+      socket.off("message:new", refreshNotifications);
+      socket.off("conversation:read", refreshNotifications);
     };
   }, [dispatch, socket]);
 
