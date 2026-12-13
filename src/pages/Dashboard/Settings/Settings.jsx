@@ -11,13 +11,12 @@ import { useGetSettingsQuery, useUpdateSettingsMutation } from "~/redux/api/auth
 import { openInstallGuide } from "~/components/Global/InstallGuide/InstallGuide";
 import {
   createPushSubscription,
+  getPushPermission,
+  isDeviceSubscribedToPush,
   isPushSupported,
   removeLocalPushSubscription,
 } from "~/utilities/pwa";
-import {
-  useSubscribeToPushMutation,
-  useUnsubscribeFromPushMutation,
-} from "~/redux/api/notification/notificationApi";
+import { useSubscribeToPushMutation, useUnsubscribeFromPushMutation } from "~/redux/api/notification/notificationApi";
 
 const DEFAULT_SETTINGS = {
   newMessage: false,
@@ -42,10 +41,23 @@ const DashboardSettingsPage = () => {
   });
   const [marketingConfirmOpen, setMarketingConfirmOpen] = useState(false);
   const [pendingChanges, setPendingChanges] = useState(null);
+  // Whether THIS device can receive pushes. The push switch shows this, not just the saved preference,
+  // so "on" really means this phone or browser is subscribed.
+  const [deviceSubscribed, setDeviceSubscribed] = useState(null);
+  const permission = getPushPermission();
 
   useEffect(() => {
-    if (userSettings) reset({ ...DEFAULT_SETTINGS, ...userSettings });
-  }, [reset, userSettings]);
+    isDeviceSubscribedToPush()
+      .then(setDeviceSubscribed)
+      .catch(() => setDeviceSubscribed(false));
+  }, []);
+
+  const pushShownAsOn = Boolean(deviceSubscribed) && userSettings?.pushNotifications !== false;
+
+  useEffect(() => {
+    if (userSettings && deviceSubscribed !== null)
+      reset({ ...DEFAULT_SETTINGS, ...userSettings, pushNotifications: pushShownAsOn });
+  }, [reset, userSettings, deviceSubscribed, pushShownAsOn]);
 
   const saveChanges = async (changes) => {
     let pushFailed = false;
@@ -58,19 +70,18 @@ const DashboardSettingsPage = () => {
             try {
               const subscription = await createPushSubscription();
               await subscribeToPush(subscription).unwrap();
+              setDeviceSubscribed(true);
               toast.success("This device is now subscribed to push notifications");
             } catch (error) {
               pushFailed = true;
               toast.error(
-                getApiErrorMessage(
-                  error,
-                  "Push notifications could not be enabled. Check your browser permissions.",
-                ),
+                getApiErrorMessage(error, "Push notifications could not be enabled. Check your browser permissions.")
               );
             }
           }
         } else {
           const endpoint = await removeLocalPushSubscription();
+          setDeviceSubscribed(false);
           if (endpoint) {
             try {
               await unsubscribeFromPush({ endpoint }).unwrap();
@@ -90,7 +101,9 @@ const DashboardSettingsPage = () => {
       }
       await updateSettings(settingsToSave).unwrap();
       toast.success(
-        pushFailed ? "Preferences saved, but this device could not be subscribed to push" : "Notification preferences saved"
+        pushFailed
+          ? "Preferences saved, but this device could not be subscribed to push"
+          : "Notification preferences saved"
       );
     } catch (error) {
       toast.error(getApiErrorMessage(error, "Settings could not be saved. Please try again."));
@@ -100,7 +113,11 @@ const DashboardSettingsPage = () => {
   const handleUpdate = (payload) => {
     const changes = Object.fromEntries(
       Object.keys(DEFAULT_SETTINGS)
-        .filter((key) => payload[key] !== (userSettings?.[key] ?? DEFAULT_SETTINGS[key]))
+        .filter((key) => {
+          // The push switch reflects this device, so compare it with what was shown.
+          const shown = key === "pushNotifications" ? pushShownAsOn : (userSettings?.[key] ?? DEFAULT_SETTINGS[key]);
+          return payload[key] !== shown;
+        })
         .map((key) => [key, payload[key]])
     );
     if (changes.marketing === true) {
@@ -126,7 +143,7 @@ const DashboardSettingsPage = () => {
       title: "Delivery channels",
       description: "Choose where CMDA can reach you.",
       items: [
-        ["pushNotifications", "Mobile push notifications"],
+        ["pushNotifications", "Push notifications on this device"],
         ["emailNotifications", "Email notifications"],
       ],
     },
@@ -167,7 +184,19 @@ const DashboardSettingsPage = () => {
               <ul className="space-y-4 text-sm">
                 {group.items.map(([key, label]) => (
                   <li key={key} className="flex items-center justify-between gap-4">
-                    <span>{label}</span>
+                    <span>
+                      {label}
+                      {key === "pushNotifications" && permission === "denied" ? (
+                        <span className="block text-xs text-error mt-0.5">
+                          Blocked in this browser. Allow notifications for this site in your browser settings.
+                        </span>
+                      ) : null}
+                      {key === "pushNotifications" && permission === "unsupported" ? (
+                        <span className="block text-xs text-gray mt-0.5">
+                          Not available in this browser. On iPhone, add CMDA to your Home Screen first.
+                        </span>
+                      ) : null}
+                    </span>
                     <Switch control={control} label={key} showStatusText={false} showTitleLabel={false} />
                   </li>
                 ))}

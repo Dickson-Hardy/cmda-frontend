@@ -1,6 +1,5 @@
 import { useEffect, useState, useCallback, useRef } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { classNames } from "~/utilities/classNames";
 import Sidebar from "./Sidebar";
 import Header from "./Header";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
@@ -9,6 +8,7 @@ import { useIsSmallScreen } from "~/hooks/useIsSmallScreen";
 import BottomNav from "./BottomNav";
 import { useGetNotificationStatsQuery } from "~/redux/api/notification/notificationApi";
 import { TutorialProvider, useTutorial } from "~/components/Tutorial/TutorialContext";
+import PushPrompt from "~/components/Global/PushPrompt/PushPrompt";
 import TutorialOverlay from "~/components/Tutorial/TutorialOverlay";
 import TutorialModal from "~/components/Tutorial/TutorialModal";
 import SkipConfirmationDialog from "~/components/Tutorial/SkipConfirmationDialog";
@@ -181,7 +181,9 @@ const ProfileCompletionPrompt = () => {
       aria-labelledby="profile-prompt-title"
     >
       <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
-        <h2 id="profile-prompt-title" className="text-xl font-bold text-ink">Complete your required profile details</h2>
+        <h2 id="profile-prompt-title" className="text-xl font-bold text-ink">
+          Complete your required profile details
+        </h2>
         <p className="mt-2 text-sm text-gray-600">
           Your profile is missing{" "}
           <span className="font-medium text-ink">
@@ -273,6 +275,7 @@ const DashboardLayout = ({ withOutlet = true, children }) => {
         {/* Tutorial Integration - Overlay and Modal */}
         <TutorialIntegration />
         <ProfileCompletionPrompt />
+        <PushPrompt />
       </div>
     </TutorialProvider>
   );

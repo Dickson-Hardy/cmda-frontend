@@ -20,6 +20,8 @@ export const useLogout = () => {
     } catch (_) {
       // Push cleanup failure must not block logout.
     }
+    // Let the next member who signs in on this device be re-linked for push.
+    sessionStorage.removeItem("cmda_push_relinked");
     try {
       await logoutAll().unwrap();
     } catch (_) {

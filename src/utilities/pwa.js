@@ -123,6 +123,26 @@ export async function createPushSubscription() {
   return subscription.toJSON();
 }
 
+/** The browser's notification permission: "granted", "denied", "default", or "unsupported". */
+export const getPushPermission = () => (isPushSupported() ? Notification.permission : "unsupported");
+
+/**
+ * This device's current push subscription (as JSON), or null when it has none.
+ * Never prompts the member.
+ */
+export async function getLocalPushSubscription() {
+  if (!isPushSupported()) return null;
+  const registration = await navigator.serviceWorker.ready;
+  const subscription = await registration.pushManager.getSubscription();
+  return subscription ? subscription.toJSON() : null;
+}
+
+/** True when this device can actually receive pushes: permission granted and subscribed. */
+export async function isDeviceSubscribedToPush() {
+  if (getPushPermission() !== "granted") return false;
+  return Boolean(await getLocalPushSubscription());
+}
+
 /** Unsubscribe locally and return the endpoint so the API can remove it too. */
 export async function removeLocalPushSubscription() {
   if (!isPushSupported()) return null;
